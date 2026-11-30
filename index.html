@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self';">
     <title>Навигатор Софрино КБТ</title>
-    
+
     <link rel="icon" type="image/png" href="./icon.png">
     <link rel="apple-touch-icon" href="./icon.png">
-    
+
     <meta name="theme-color" content="#0b0f19">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28,7 +28,7 @@
             --glass-header: rgba(241, 245, 249, 0.9); --tag-bg: rgba(15, 23, 42, 0.04);
             --tag-text: #475569; --shadow-hover: 0 12px 32px rgba(15, 23, 42, 0.08); --highlight-bg: rgba(203, 17, 171, 0.15);
         }
-        body { background-color: var(--bg-color); color: var(--text-main); font-family: -apple-system, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 4px; }
@@ -56,12 +56,16 @@
         @media (min-width: 768px) { .sticky-header { padding: calc(32px + env(safe-area-inset-top)) 48px 16px 48px; } }
 
         .header-area { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
-        .header-area h1 { margin: 0; font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .header-area h1 { margin: 0; font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .user-badge { font-size: 11px; background: rgba(203, 17, 171, 0.15); color: #ff71e1; padding: 4px 10px; border-radius: 100px; font-weight: 700; border: 1px solid rgba(203, 17, 171, 0.3); display: none; }
+        :root[data-theme="light"] .user-badge { color: #a20d89; }
         .header-actions { display: flex; gap: 10px; }
         .icon-btn, .share-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; height: 40px; }
         .icon-btn { width: 40px; font-size: 18px; }
-        .icon-btn:hover { border-color: var(--text-muted); }
+        .icon-btn:hover:not(:disabled) { border-color: var(--text-muted); }
+        .icon-btn:disabled { opacity: 0.6; cursor: wait; }
+        .icon-btn.spinning span { display: inline-block; animation: spin 0.9s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         .share-btn { font-weight: 600; font-size: 13px; padding: 0 16px; gap: 8px; }
         .share-btn:hover { border-color: var(--wb-accent); color: var(--wb-accent); }
 
@@ -81,28 +85,34 @@
         .tab-button.active .tab-count { background: rgba(203, 17, 171, 0.15); color: var(--wb-accent); }
 
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding-top: 24px; }
-        .card-link { text-decoration: none; color: inherit; display: block; outline: none; border-radius: 16px; animation: fadeInUp 0.3s forwards; }
+        .card-link { text-decoration: none; color: inherit; display: block; outline: none; border-radius: 16px; cursor: pointer; animation: fadeInUp 0.3s forwards; }
+        .card-link.no-url { cursor: default; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
-        .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; min-height: 200px; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: 0.2s; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; min-height: 200px; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: 0.2s; height: 100%; box-sizing: border-box; }
         .card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-color: var(--card-status-color, transparent); }
         .card.status-blue { --card-status-color: #3b82f6; }
         .card.status-red { --card-status-color: #ef4444; }
         .card.status-green { --card-status-color: #10b981; }
-        @media (min-width: 1024px) { .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--border-hover); } }
+        @media (min-width: 1024px) { .card-link:not(.no-url) .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--border-hover); } }
 
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+        .card-title-group { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
+        .card-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .top-badge {
-            position: absolute; top: 20px; right: 52px;
-            background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(12px);
-            padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 600;
-            color: var(--text-main); pointer-events: none; z-index: 5;
+            background: var(--tag-bg); border: 1px solid var(--border-color);
+            padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+            color: var(--text-main); white-space: nowrap;
         }
-
-        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-        .card-title-group { display: flex; align-items: flex-start; gap: 12px; max-width: 85%; }
-        .glass-icon { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
-        .emoji-icon { font-size: 26px; line-height: 1; }
-        .card h3 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text-main); padding-top: 2px; }
+        .search-tab-pill {
+            display: inline-flex; align-items: center; align-self: flex-start;
+            font-size: 11px; font-weight: 600; color: var(--wb-accent);
+            background: rgba(203, 17, 171, 0.12); border: 1px solid rgba(203, 17, 171, 0.25);
+            padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
+        }
+        .glass-icon { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+        .emoji-icon { font-size: 26px; line-height: 1; flex-shrink: 0; }
+        .card h3 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text-main); padding-top: 2px; word-break: break-word; }
         .fav-btn { background: transparent; border: none; cursor: pointer; font-size: 22px; color: var(--text-muted); opacity: 0.6; padding: 0; transition: 0.2s; z-index: 10; display: flex; align-items: center; justify-content: center; }
         .fav-btn:hover { opacity: 1; transform: scale(1.1); }
         .fav-btn.active { color: #f59e0b; opacity: 1; }
@@ -111,15 +121,16 @@
         .tag-container { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
         .tag { background: var(--tag-bg); border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--tag-text); cursor: pointer; transition: 0.2s; }
         .tag:hover { border-color: var(--wb-accent); color: var(--wb-accent); background: rgba(203, 17, 171, 0.08); }
-        
+
         .card-footer { border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: 12px; font-weight: 600; color: var(--text-muted); }
         .status { display: flex; align-items: center; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
         .status-blue .dot { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.4); }
         .status-red .dot { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.4); }
         .status-green .dot { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.4); }
         .card-footer-action { color: var(--text-main); display: flex; align-items: center; transition: 0.2s; }
-        .card:hover .card-footer-action { color: var(--wb-accent); }
+        .card-link:not(.no-url) .card:hover .card-footer-action { color: var(--wb-accent); }
+        .card-footer-action.muted { color: var(--text-muted); opacity: 0.7; }
 
         .skeleton-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; min-height: 200px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
         .skeleton-shimmer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent); animation: shimmer 1.5s infinite; }
@@ -134,11 +145,12 @@
         .empty-state { grid-column: 1 / -1; text-align: center; padding: 60px 20px; }
         .empty-state-icon { font-size: 48px; opacity: 0.5; margin-bottom: 12px; display: inline-block; }
         .empty-state h3 { margin: 0 0 8px 0; font-size: 18px; }
-        .empty-state p { color: var(--text-muted); margin: 0; font-size: 14px; }
+        .empty-state p { color: var(--text-muted); margin: 0 0 20px 0; font-size: 14px; }
+        .retry-btn { display: inline-block; width: auto; padding: 10px 22px; font-size: 14px; }
 
         .footer-copyright { text-align: center; padding: 30px 0 20px 0; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text-muted); opacity: 0.4; }
 
-        #toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: var(--bg-color); padding: 12px 24px; border-radius: 100px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: bottom 0.4s; z-index: 2000; pointer-events: none; }
+        #toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: var(--bg-color); padding: 12px 24px; border-radius: 100px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: bottom 0.4s; z-index: 2000; pointer-events: none; max-width: calc(100vw - 40px); text-align: center; }
         #toast.show { bottom: calc(24px + env(safe-area-inset-bottom)); }
     </style>
 </head>
@@ -151,7 +163,7 @@
         <div class="input-wrapper">
             <input type="password" id="passwordInput" placeholder="Введите пароль" autocomplete="off">
         </div>
-        <button class="primary-btn" id="loginBtn">Войти в систему</button>
+        <button type="button" class="primary-btn" id="loginBtn">Войти в систему</button>
         <div id="errorMsg" class="error-msg">Неверный пароль. Попробуйте еще раз.</div>
     </div>
 </div>
@@ -161,16 +173,16 @@
         <div class="header-area">
             <h1>Навигатор Софрино <span id="userBadge" class="user-badge"></span></h1>
             <div class="header-actions">
-                <button class="icon-btn" id="refreshBtn" title="Обновить данные">🔄</button>
-                <button class="icon-btn" id="themeIcon" title="Сменить тему">☀️</button>
-                <button class="share-btn" id="shareBtn">📤 Поделиться</button>
-                <button class="icon-btn" id="logoutBtn" title="Выйти">🚪</button>
+                <button type="button" class="icon-btn" id="refreshBtn" title="Обновить данные" aria-label="Обновить данные"><span>🔄</span></button>
+                <button type="button" class="icon-btn" id="themeIcon" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+                <button type="button" class="share-btn" id="shareBtn">📤 Поделиться</button>
+                <button type="button" class="icon-btn" id="logoutBtn" title="Выйти" aria-label="Выйти">🚪</button>
             </div>
         </div>
         <div class="search-container">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="text" id="searchInput" placeholder="Поиск по базе ресурсов (нажмите / для фокуса)...">
-            <button id="clearSearchBtn" class="clear-btn">&times;</button>
+            <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Очистить поиск">&times;</button>
         </div>
         <nav class="nav-tabs" id="tabsContainer"></nav>
     </div>
@@ -179,7 +191,7 @@
         <main id="contentArea" class="grid"></main>
         <div class="footer-copyright">DEVELOPED BY D. MARTINKEVICH FOR SOFRINOKBT</div>
     </div>
-</div> 
+</div>
 
 <div id="toast">Уведомление</div>
 
@@ -191,27 +203,40 @@ const STORAGE_KEYS = {
     user: 'sof_auth_user',
     favorites: 'wb_favorites',
     theme: 'sof_theme',
-    cache: 'sof_data_cache'
+    cache: 'sof_data_cache',
+    tabsCache: 'sof_tabs_cache',
+    clickStats: 'wb_click_stats'
 };
 
+const TAB_ICONS = {
+    'Избранное': '⭐',
+    'Главная': '🏠',
+    'Входящий поток': '📥',
+    'Последняя миля': '🚚',
+    'Интернет Ресурсы': '🌐',
+    'Обучение': '🎓'
+};
+
+const FALLBACK_TABS = ['Главная', 'Входящий поток', 'Последняя миля', 'Интернет Ресурсы', 'Обучение'];
+
 let linksData = [];
+let serverTabs = safeGetJSON(STORAGE_KEYS.tabsCache, []);
 let currentTab = 'Главная';
 let favorites = safeGetJSON(STORAGE_KEYS.favorites, []);
-let clickStats = safeGetJSON('wb_click_stats', {});
+let clickStats = safeGetJSON(STORAGE_KEYS.clickStats, {});
 let searchTimeout = null;
+let toastTimer = null;
+let isLoading = false;
 
-const defaultTabsConfig = { 'Избранное': '⭐ Избранное', 'Главная': '🏠 Главная', 'Входящий поток': '📥 Входящий поток', 'Интернет Ресурсы': '🌐 Интернет Ресурсы', 'Обучение': '🎓 Обучение' };
-const tabsList = ['Избранное', 'Главная', 'Входящий поток', 'Интернет Ресурсы', 'Обучение'];
-
-document.addEventListener("DOMContentLoaded", initApp);
+document.addEventListener('DOMContentLoaded', initApp);
 
 function initApp() {
     initTheme();
     bindEvents();
-    
+
     const oldLogin = sessionStorage.getItem('isLoggedIn');
-    let savedToken = localStorage.getItem(STORAGE_KEYS.token);
-    
+    const savedToken = localStorage.getItem(STORAGE_KEYS.token);
+
     if (oldLogin === 'true' && !savedToken) {
         sessionStorage.removeItem('isLoggedIn');
         showLoginScreen();
@@ -230,18 +255,16 @@ function initApp() {
 
 function bindEvents() {
     document.getElementById('loginBtn').addEventListener('click', handleManualLogin);
-    document.getElementById('passwordInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleManualLogin(); });
-    document.getElementById('refreshBtn').addEventListener('click', () => loadProtectedData(localStorage.getItem(STORAGE_KEYS.token), true));
+    document.getElementById('passwordInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleManualLogin();
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+        if (isLoading) return;
+        loadProtectedData(localStorage.getItem(STORAGE_KEYS.token), true);
+    });
     document.getElementById('themeIcon').addEventListener('click', toggleTheme);
     document.getElementById('shareBtn').addEventListener('click', shareApp);
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-        if(confirm('Выйти из системы?')) {
-            localStorage.removeItem(STORAGE_KEYS.token);
-            localStorage.removeItem(STORAGE_KEYS.user);
-            localStorage.removeItem(STORAGE_KEYS.cache);
-            showLoginScreen('Вы вышли из системы');
-        }
-    });
+    document.getElementById('logoutBtn').addEventListener('click', handleLogout);
 
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
@@ -250,7 +273,11 @@ function bindEvents() {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => renderCards(e.target.value.trim()), 150);
     });
-    clearBtn.addEventListener('click', () => { searchInput.value = ''; clearBtn.style.display = 'none'; renderCards(); });
+    clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearBtn.style.display = 'none';
+        renderCards();
+    });
 
     document.getElementById('tabsContainer').addEventListener('click', e => {
         const btn = e.target.closest('button[data-tab]');
@@ -261,25 +288,38 @@ function bindEvents() {
     });
 
     document.getElementById('contentArea').addEventListener('click', e => {
+        const retryBtn = e.target.closest('#retryLoadBtn');
+        if (retryBtn) {
+            loadProtectedData(localStorage.getItem(STORAGE_KEYS.token), true);
+            return;
+        }
         const favBtn = e.target.closest('.fav-btn');
         if (favBtn) {
-            e.preventDefault(); e.stopPropagation();
-            toggleFavorite(favBtn.dataset.id);
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFavorite(favBtn.dataset.id, favBtn);
             return;
         }
         const tag = e.target.closest('.tag');
         if (tag) {
-            e.preventDefault(); e.stopPropagation();
+            e.preventDefault();
+            e.stopPropagation();
             searchInput.value = tag.dataset.tag;
             clearBtn.style.display = 'flex';
             renderCards(tag.dataset.tag);
             return;
         }
         const card = e.target.closest('.card-link');
-        if (card && card.tagName !== 'A') {
+        if (!card) return;
+
+        if (card.classList.contains('no-url')) {
+            showToast('ℹ️ Для этой карточки ссылка не указана');
+            return;
+        }
+        if (card.tagName !== 'A') {
             trackClick(card.dataset.title);
             shareTargetLink(card.dataset.url, card.dataset.title, 'Обратите внимание:');
-        } else if (card && card.tagName === 'A') {
+        } else {
             trackClick(card.dataset.title);
         }
     });
@@ -287,14 +327,34 @@ function bindEvents() {
     document.addEventListener('keydown', e => {
         const active = document.activeElement;
         if (e.key === '/' && active !== searchInput && active.tagName !== 'INPUT') {
-            e.preventDefault(); searchInput.focus();
+            e.preventDefault();
+            searchInput.focus();
         } else if (e.key === 'Escape' && active === searchInput) {
-            searchInput.value = ''; clearBtn.style.display = 'none'; searchInput.blur(); renderCards();
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            searchInput.blur();
+            renderCards();
         }
     });
 }
 
-// ИСПРАВЛЕНО: используем правильные ID контейнеров (loginScreen и mainContainer)
+async function handleLogout() {
+    if (!confirm('Выйти из системы?')) return;
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+    clearLocalAuth();
+    showLoginScreen('Вы вышли из системы');
+    if (token) {
+        requestServer('logout', { token }).catch(() => {});
+    }
+}
+
+function clearLocalAuth() {
+    localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.user);
+    localStorage.removeItem(STORAGE_KEYS.cache);
+    localStorage.removeItem(STORAGE_KEYS.tabsCache);
+}
+
 function showLoginScreen(msg = '') {
     const mainEl = document.getElementById('mainContainer');
     const loginEl = document.getElementById('loginScreen');
@@ -316,18 +376,30 @@ function showAppScreen() {
 
 function updateUserBadge(name) {
     const badge = document.getElementById('userBadge');
-    if (name && name !== 'Сотрудник') { badge.textContent = '👤 ' + name; badge.style.display = 'inline-block'; }
-    else { badge.style.display = 'none'; }
+    if (name && name !== 'Сотрудник') {
+        badge.textContent = '👤 ' + name;
+        badge.style.display = 'inline-block';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function setLoadingState(loading) {
+    isLoading = loading;
+    const btn = document.getElementById('refreshBtn');
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.classList.toggle('spinning', loading);
 }
 
 async function requestServer(action, payload = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-        const resp = await fetch(GAS_ENDPOINT, { 
-            method: 'POST', 
+        const resp = await fetch(GAS_ENDPOINT, {
+            method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, ...payload }), 
+            body: JSON.stringify({ action, ...payload }),
             signal: controller.signal,
             cache: 'no-store',
             redirect: 'follow'
@@ -335,16 +407,21 @@ async function requestServer(action, payload = {}) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const rawText = await resp.text();
         return JSON.parse(rawText);
-    } finally { clearTimeout(timer); }
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function handleManualLogin() {
-    const pwd = document.getElementById('passwordInput').value.trim();
+    const pwdInput = document.getElementById('passwordInput');
+    const pwd = pwdInput.value.trim();
     if (!pwd) return;
-    
+
     const btn = document.getElementById('loginBtn');
     const err = document.getElementById('errorMsg');
-    btn.disabled = true; btn.textContent = 'Проверка...'; err.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Проверка...';
+    err.style.display = 'none';
 
     try {
         const data = await requestServer('auth', { token: pwd });
@@ -352,7 +429,7 @@ async function handleManualLogin() {
             localStorage.setItem(STORAGE_KEYS.token, data.sessionToken || pwd);
             localStorage.setItem(STORAGE_KEYS.user, data.user || 'Сотрудник');
             updateUserBadge(data.user);
-            document.getElementById('passwordInput').value = '';
+            pwdInput.value = '';
             showAppScreen();
             applyData(data, false);
             showToast(`👋 Добро пожаловать, ${data.user || 'коллега'}!`);
@@ -365,52 +442,116 @@ async function handleManualLogin() {
         err.textContent = 'Ошибка соединения с сервером';
         err.style.display = 'block';
     } finally {
-        btn.disabled = false; btn.textContent = 'Войти в систему';
+        btn.disabled = false;
+        btn.textContent = 'Войти в систему';
     }
 }
 
 async function loadProtectedData(token, isManual = false) {
+    if (!token) {
+        showLoginScreen('Войдите в систему');
+        return;
+    }
+
     const cached = safeGetJSON(STORAGE_KEYS.cache, []);
     if (cached.length > 0 && !isManual) {
         linksData = cached;
-        renderTabs(); renderCards();
+        ensureValidCurrentTab();
+        renderTabs();
+        renderCards(document.getElementById('searchInput').value.trim());
     } else {
         showSkeletons();
     }
 
+    setLoadingState(true);
     try {
         const data = await requestServer('getData', { token });
         if (!data || !data.ok) {
-            localStorage.removeItem(STORAGE_KEYS.token);
-            localStorage.removeItem(STORAGE_KEYS.user);
-            localStorage.removeItem(STORAGE_KEYS.cache);
+            clearLocalAuth();
             showLoginScreen((data && data.error) || 'Сессия истекла');
             return;
         }
         if (data.sessionToken) localStorage.setItem(STORAGE_KEYS.token, data.sessionToken);
-        if (data.user) { localStorage.setItem(STORAGE_KEYS.user, data.user); updateUserBadge(data.user); }
+        if (data.user) {
+            localStorage.setItem(STORAGE_KEYS.user, data.user);
+            updateUserBadge(data.user);
+        }
         applyData(data, isManual);
     } catch (e) {
+        console.error('Data load error:', e);
         if (cached.length > 0) {
-            linksData = cached; renderTabs(); renderCards();
+            linksData = cached;
+            ensureValidCurrentTab();
+            renderTabs();
+            renderCards(document.getElementById('searchInput').value.trim());
             if (isManual) showToast('⚠️ Нет сети: показан кэш');
         } else {
-            document.getElementById('contentArea').innerHTML = '<div class="empty-state"><h3>⚠️ Ошибка загрузки базы</h3></div>';
+            renderErrorState();
         }
+    } finally {
+        setLoadingState(false);
     }
 }
 
 function applyData(data, isManual) {
-    if (data.links) {
+    if (Array.isArray(data.links)) {
         linksData = data.links;
         safeSetJSON(STORAGE_KEYS.cache, linksData);
     }
+    if (Array.isArray(data.tabs) && data.tabs.length > 0) {
+        serverTabs = data.tabs;
+        safeSetJSON(STORAGE_KEYS.tabsCache, serverTabs);
+    }
     favorites = favorites.filter(favId => linksData.some(l => l.id === favId));
     safeSetJSON(STORAGE_KEYS.favorites, favorites);
-    
+
+    ensureValidCurrentTab();
     renderTabs();
     renderCards(document.getElementById('searchInput').value.trim());
     if (isManual) showToast('✅ Данные обновлены');
+}
+
+function getOrderedContentTabs() {
+    const baseOrder = serverTabs.length > 0 ? [...serverTabs] : [...FALLBACK_TABS];
+    const discovered = [];
+
+    linksData.forEach(item => {
+        if (item.tab && !baseOrder.includes(item.tab) && !discovered.includes(item.tab)) {
+            discovered.push(item.tab);
+        }
+    });
+
+    return [...baseOrder, ...discovered];
+}
+
+function getVisibleTabs() {
+    const contentTabs = getOrderedContentTabs().filter(tabId => {
+        const count = linksData.filter(l => l.tab === tabId).length;
+        return count > 0;
+    });
+
+    const visible = [];
+    if (favorites.length > 0 || currentTab === 'Избранное') {
+        visible.push('Избранное');
+    }
+    visible.push(...contentTabs);
+
+    if (visible.length === 0) {
+        visible.push('Главная');
+    }
+    return visible;
+}
+
+function ensureValidCurrentTab() {
+    const visible = getVisibleTabs();
+    if (!visible.includes(currentTab)) {
+        currentTab = visible.includes('Главная') ? 'Главная' : visible[0];
+    }
+}
+
+function getTabLabel(tabId) {
+    const icon = TAB_ICONS[tabId] || '📁';
+    return `${icon} ${tabId}`;
 }
 
 function showSkeletons() {
@@ -419,34 +560,61 @@ function showSkeletons() {
     container.innerHTML = skeleton.repeat(6);
 }
 
+function renderErrorState() {
+    const container = document.getElementById('contentArea');
+    container.innerHTML = `
+        <div class="empty-state">
+            <span class="empty-state-icon">⚠️</span>
+            <h3>Ошибка загрузки базы</h3>
+            <p>Не удалось связаться с сервером. Проверьте подключение к интернету.</p>
+            <button type="button" id="retryLoadBtn" class="primary-btn retry-btn">Повторить попытку</button>
+        </div>
+    `;
+}
+
 function renderTabs() {
     const container = document.getElementById('tabsContainer');
     container.textContent = '';
-    tabsList.forEach(tabId => {
-        const label = defaultTabsConfig[tabId] || tabId;
-        const count = tabId === 'Избранное' ? favorites.length : linksData.filter(l => l.tab === tabId).length;
-        
+
+    const visibleTabs = getVisibleTabs();
+    visibleTabs.forEach(tabId => {
+        const count = tabId === 'Избранное'
+            ? favorites.length
+            : linksData.filter(l => l.tab === tabId).length;
+
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'tab-button' + (tabId === currentTab ? ' active' : '');
         btn.dataset.tab = tabId;
-        
-        btn.appendChild(document.createTextNode(label + ' '));
+
+        btn.appendChild(document.createTextNode(getTabLabel(tabId) + ' '));
         const span = document.createElement('span');
-        span.className = 'tab-count'; span.textContent = count;
+        span.className = 'tab-count';
+        span.textContent = count;
         btn.appendChild(span);
         container.appendChild(btn);
     });
 }
 
+function isSafeUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /^(https?:\/\/|mailto:|tel:|tg:\/\/)/i.test(url.trim());
+}
+
 function renderCards(filterQuery = '') {
     const container = document.getElementById('contentArea');
     container.textContent = '';
-    
+
     const isSearch = filterQuery.length > 0;
     const qLower = filterQuery.toLowerCase();
-    
-    let filtered = linksData.filter(link => {
-        if (isSearch) return link.title.toLowerCase().includes(qLower) || link.desc.toLowerCase().includes(qLower) || (link.tags && link.tags.some(t => t.toLowerCase().includes(qLower)));
+
+    const filtered = linksData.filter(link => {
+        if (isSearch) {
+            return String(link.title || '').toLowerCase().includes(qLower)
+                || String(link.desc || '').toLowerCase().includes(qLower)
+                || String(link.tab || '').toLowerCase().includes(qLower)
+                || (Array.isArray(link.tags) && link.tags.some(t => String(t).toLowerCase().includes(qLower)));
+        }
         if (currentTab === 'Избранное') return favorites.includes(link.id);
         return link.tab === currentTab;
     });
@@ -454,8 +622,11 @@ function renderCards(filterQuery = '') {
     filtered.sort((a, b) => (clickStats[b.title] || 0) - (clickStats[a.title] || 0));
 
     if (filtered.length === 0) {
-        const empty = document.createElement('div'); empty.className = 'empty-state';
-        empty.innerHTML = `<span class="empty-state-icon">${isSearch?'🔍':(currentTab==='Избранное'?'⭐':'📭')}</span><h3>${isSearch?'Ничего не найдено':(currentTab==='Избранное'?'Нет избранного':'Вкладка пуста')}</h3>`;
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        const icon = isSearch ? '🔍' : (currentTab === 'Избранное' ? '⭐' : '📭');
+        const heading = isSearch ? 'Ничего не найдено' : (currentTab === 'Избранное' ? 'Нет избранного' : 'Вкладка пуста');
+        empty.innerHTML = `<span class="empty-state-icon">${icon}</span><h3>${heading}</h3>`;
         container.appendChild(empty);
         return;
     }
@@ -463,60 +634,113 @@ function renderCards(filterQuery = '') {
     const frag = document.createDocumentFragment();
     filtered.forEach(link => {
         const isFav = favorites.includes(link.id);
-        const isShare = link.tags && link.tags.includes('Ссылка');
-        
-        const wrapper = document.createElement(isShare ? 'div' : 'a');
-        wrapper.className = 'card-link';
-        wrapper.dataset.title = link.title; wrapper.dataset.url = link.url;
-        if (!isShare) { wrapper.href = link.url; wrapper.target = '_blank'; wrapper.rel = 'noopener noreferrer'; }
+        const hasValidUrl = isSafeUrl(link.url);
+        const isShare = hasValidUrl && Array.isArray(link.tags) && link.tags.includes('Ссылка');
+
+        const wrapper = document.createElement(hasValidUrl && !isShare ? 'a' : 'div');
+        wrapper.className = 'card-link' + (hasValidUrl ? '' : ' no-url');
+        wrapper.dataset.title = link.title || '';
+        wrapper.dataset.url = hasValidUrl ? link.url.trim() : '';
+        if (hasValidUrl && !isShare) {
+            wrapper.href = link.url.trim();
+            wrapper.target = '_blank';
+            wrapper.rel = 'noopener noreferrer';
+        }
 
         const card = document.createElement('div');
-        card.className = 'card status-' + (link.status || 'blue').toLowerCase();
-        
-        if (clickStats[link.title] >= 5) {
-            const badge = document.createElement('div'); badge.className = 'top-badge'; badge.textContent = '🔥 Топ';
-            card.appendChild(badge);
+        card.className = 'card status-' + String(link.status || 'blue').toLowerCase();
+
+        if (isSearch && link.tab) {
+            const tabPill = document.createElement('div');
+            tabPill.className = 'search-tab-pill';
+            tabPill.textContent = getTabLabel(link.tab);
+            card.appendChild(tabPill);
         }
 
-        const head = document.createElement('div'); head.className = 'card-header';
-        const titleGrp = document.createElement('div'); titleGrp.className = 'card-title-group';
-        
-        if (link.iconUrl) {
-            const img = document.createElement('img'); img.src = link.iconUrl; img.className = 'glass-icon';
+        const head = document.createElement('div');
+        head.className = 'card-header';
+        const titleGrp = document.createElement('div');
+        titleGrp.className = 'card-title-group';
+
+        if (link.iconUrl && isSafeUrl(link.iconUrl)) {
+            const img = document.createElement('img');
+            img.src = link.iconUrl.trim();
+            img.className = 'glass-icon';
+            img.loading = 'lazy';
+            img.alt = '';
+            img.onerror = () => {
+                const emj = document.createElement('span');
+                emj.className = 'emoji-icon';
+                emj.textContent = link.iconEmoji || '📦';
+                img.replaceWith(emj);
+            };
             titleGrp.appendChild(img);
         } else {
-            const emj = document.createElement('span'); emj.className = 'emoji-icon'; emj.textContent = link.iconEmoji || '📦';
+            const emj = document.createElement('span');
+            emj.className = 'emoji-icon';
+            emj.textContent = link.iconEmoji || '📦';
             titleGrp.appendChild(emj);
         }
-        
-        const h3 = document.createElement('h3'); h3.appendChild(highlight(link.title, filterQuery));
-        titleGrp.appendChild(h3); head.appendChild(titleGrp);
 
-        const favBtn = document.createElement('button'); favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
-        favBtn.dataset.id = link.id; favBtn.textContent = isFav ? '★' : '☆';
-        head.appendChild(favBtn); card.appendChild(head);
+        const h3 = document.createElement('h3');
+        h3.appendChild(highlight(link.title, filterQuery));
+        titleGrp.appendChild(h3);
+        head.appendChild(titleGrp);
 
-        const p = document.createElement('p'); p.appendChild(highlight(link.desc, filterQuery));
+        const actions = document.createElement('div');
+        actions.className = 'card-header-actions';
+
+        if ((clickStats[link.title] || 0) >= 5) {
+            const badge = document.createElement('span');
+            badge.className = 'top-badge';
+            badge.textContent = '🔥 Топ';
+            actions.appendChild(badge);
+        }
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
+        favBtn.dataset.id = link.id;
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.setAttribute('aria-label', isFav ? 'Убрать из избранного' : 'Добавить в избранное');
+        actions.appendChild(favBtn);
+
+        head.appendChild(actions);
+        card.appendChild(head);
+
+        const p = document.createElement('p');
+        p.appendChild(highlight(link.desc, filterQuery));
         card.appendChild(p);
 
-        if (link.tags && link.tags.length > 0) {
-            const tagsDiv = document.createElement('div'); tagsDiv.className = 'tag-container';
+        if (Array.isArray(link.tags) && link.tags.length > 0) {
+            const tagsDiv = document.createElement('div');
+            tagsDiv.className = 'tag-container';
             link.tags.forEach(t => {
-                const span = document.createElement('span'); span.className = 'tag'; span.dataset.tag = t;
-                span.appendChild(highlight(t, filterQuery)); tagsDiv.appendChild(span);
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.dataset.tag = t;
+                span.appendChild(highlight(t, filterQuery));
+                tagsDiv.appendChild(span);
             });
             card.appendChild(tagsDiv);
         }
 
-        const foot = document.createElement('div'); foot.className = 'card-footer';
-        const stDiv = document.createElement('div'); stDiv.className = 'status';
-        const dot = document.createElement('div'); dot.className = 'dot';
+        const foot = document.createElement('div');
+        foot.className = 'card-footer';
+        const stDiv = document.createElement('div');
+        stDiv.className = 'status';
+        const dot = document.createElement('div');
+        dot.className = 'dot';
         stDiv.append(dot, document.createTextNode(link.statusText || 'Инфо'));
-        
-        const actDiv = document.createElement('div'); actDiv.className = 'card-footer-action'; actDiv.textContent = isShare ? 'Поделиться ↗' : 'Открыть ↗';
-        foot.append(stDiv, actDiv); card.appendChild(foot);
-        
-        wrapper.appendChild(card); frag.appendChild(wrapper);
+
+        const actDiv = document.createElement('div');
+        actDiv.className = 'card-footer-action' + (hasValidUrl ? '' : ' muted');
+        actDiv.textContent = !hasValidUrl ? 'Нет ссылки' : (isShare ? 'Поделиться ↗' : 'Открыть ↗');
+        foot.append(stDiv, actDiv);
+        card.appendChild(foot);
+
+        wrapper.appendChild(card);
+        frag.appendChild(wrapper);
     });
     container.appendChild(frag);
 }
@@ -524,40 +748,71 @@ function renderCards(filterQuery = '') {
 function highlight(text, query) {
     const frag = document.createDocumentFragment();
     const safeText = String(text || '');
-    if (!query) { frag.appendChild(document.createTextNode(safeText)); return frag; }
+    if (!query) {
+        frag.appendChild(document.createTextNode(safeText));
+        return frag;
+    }
     const regex = new RegExp(`(${query.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
     let last = 0, match;
     while ((match = regex.exec(safeText)) !== null) {
         if (match.index > last) frag.appendChild(document.createTextNode(safeText.substring(last, match.index)));
-        const m = document.createElement('mark'); m.className = 'highlight'; m.textContent = match[0];
-        frag.appendChild(m); last = regex.lastIndex;
+        const m = document.createElement('mark');
+        m.className = 'highlight';
+        m.textContent = match[0];
+        frag.appendChild(m);
+        last = regex.lastIndex;
     }
     if (last < safeText.length) frag.appendChild(document.createTextNode(safeText.substring(last)));
     return frag;
 }
 
-function toggleFavorite(id) {
+function toggleFavorite(id, btnEl) {
     const idx = favorites.indexOf(id);
-    if (idx > -1) { favorites.splice(idx, 1); showToast('Удалено из избранного'); }
-    else { favorites.push(id); showToast('⭐ Добавлено в избранное'); }
+    if (idx > -1) {
+        favorites.splice(idx, 1);
+        showToast('Удалено из избранного');
+    } else {
+        favorites.push(id);
+        showToast('⭐ Добавлено в избранное');
+    }
     safeSetJSON(STORAGE_KEYS.favorites, favorites);
-    renderTabs(); if (currentTab === 'Избранное') renderCards();
-    else {
-        const btn = document.querySelector(`.fav-btn[data-id="${id}"]`);
-        if (btn) { btn.classList.toggle('active'); btn.textContent = favorites.includes(id) ? '★' : '☆'; }
+
+    if (currentTab === 'Избранное') {
+        ensureValidCurrentTab();
+        renderTabs();
+        renderCards(document.getElementById('searchInput').value.trim());
+    } else {
+        renderTabs();
+        if (btnEl) {
+            const isNowFav = favorites.includes(id);
+            btnEl.classList.toggle('active', isNowFav);
+            btnEl.textContent = isNowFav ? '★' : '☆';
+            btnEl.setAttribute('aria-label', isNowFav ? 'Убрать из избранного' : 'Добавить в избранное');
+        }
     }
 }
 
 function trackClick(title) {
+    if (!title) return;
     clickStats[title] = (clickStats[title] || 0) + 1;
-    safeSetJSON('wb_click_stats', clickStats);
+    safeSetJSON(STORAGE_KEYS.clickStats, clickStats);
 }
 
-function safeGetJSON(key, fb) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fb; } catch(e) { return fb; } }
-function safeSetJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch(e) {} }
+function safeGetJSON(key, fb) {
+    try {
+        const r = localStorage.getItem(key);
+        return r ? JSON.parse(r) : fb;
+    } catch (e) {
+        return fb;
+    }
+}
+function safeSetJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+}
 
 function initTheme() {
-    let t = localStorage.getItem(STORAGE_KEYS.theme) || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    const t = localStorage.getItem(STORAGE_KEYS.theme)
+        || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     document.documentElement.setAttribute('data-theme', t);
     document.getElementById('themeIcon').textContent = t === 'light' ? '🌙' : '☀️';
 }
@@ -570,25 +825,36 @@ function toggleTheme() {
 }
 
 function showToast(msg) {
-    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
 async function shareApp() {
     const u = window.location.origin + window.location.pathname;
-    if (navigator.share) navigator.share({ title: 'Навигатор Софрино', url: u }).catch(()=>{});
-    else { navigator.clipboard.writeText(u); showToast('Ссылка скопирована'); }
+    if (navigator.share) {
+        navigator.share({ title: 'Навигатор Софрино', url: u }).catch(() => {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(u).then(() => showToast('Ссылка скопирована')).catch(() => {});
+    }
 }
+
 async function shareTargetLink(url, title, text) {
-    if (navigator.share) navigator.share({ title, text: text + ' ' + url, url }).catch(()=>{});
-    else { navigator.clipboard.writeText(url); showToast('Ссылка скопирована'); }
+    if (!url) return;
+    if (navigator.share) {
+        navigator.share({ title, text: text + ' ' + url, url }).catch(() => {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована')).catch(() => {});
+    }
 }
 </script>
 
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(()=>{});
+            navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
         });
     }
 </script>
