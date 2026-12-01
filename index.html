@@ -1,862 +1,917 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self';">
-    <title>Навигатор Софрино КБТ</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Софрино КБТ — Навигатор RWB</title>
+<meta name="theme-color" content="#0a0a10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a10; --bg2:#0f0f17; --surface:#15151f; --surface2:#1c1c28; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --text:#f4f4f8; --muted:#8b8b9e; --dim:#5d5d70;
+  --accent:#d61fb4; --accent2:#7b2ff7; --grad:linear-gradient(135deg,#e01fb8 0%,#7b2ff7 100%);
+  --accent-soft:rgba(214,31,180,.14);
+  --green:#22c55e; --yellow:#f5b014; --red:#ef4444; --blue:#3b82f6;
+  --radius:20px; --shadow:0 20px 50px -20px rgba(0,0,0,.6);
+  --glass:rgba(10,10,16,.76);
+}
+[data-theme="light"]{
+  --bg:#f4f4f7; --bg2:#ececf1; --surface:#ffffff; --surface2:#f6f6f9; --line:rgba(15,15,30,.07); --line2:rgba(15,15,30,.12);
+  --text:#14141c; --muted:#6b6b7e; --dim:#a0a0b0; --accent-soft:rgba(214,31,180,.09);
+  --shadow:0 20px 40px -24px rgba(20,20,40,.25); --glass:rgba(244,244,247,.82);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg.i.sm{width:16px;height:16px}
+svg.i.xs{width:14px;height:14px}
 
-    <link rel="icon" type="image/png" href="./icon.png">
-    <link rel="apple-touch-icon" href="./icon.png">
+/* AUTH OVERLAY */
+.auth-screen{position:fixed;inset:0;z-index:300;background:var(--bg);display:grid;place-items:center;padding:20px}
+.auth-screen.hidden{display:none}
+.auth-box{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line2);border-radius:26px;padding:28px 24px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;text-align:center}
+.auth-box .brand-logo{margin:0 auto;width:54px;height:54px;border-radius:16px}
+.auth-box h1{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.auth-box p{font-size:13.5px;color:var(--muted)}
+.pin-input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;font-size:20px;font-weight:700;letter-spacing:4px;text-align:center;outline:none;padding:0 16px}
+.pin-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.btn-pri{height:48px;border-radius:14px;background:var(--grad);color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 24px -8px rgba(214,31,180,.7);transition:.15s;padding:0 18px}
+.btn-pri:disabled{opacity:.5;cursor:not-allowed}
+.btn-pri:active:not(:disabled){transform:scale(.98)}
+.btn-sec{height:44px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:600;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.auth-err{font-size:13px;color:var(--red);min-height:18px;font-weight:600}
 
-    <meta name="theme-color" content="#0b0f19">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="./manifest.json">
+/* LAYOUT И СВОРАЧИВАЕМЫЙ САЙДБАР */
+.app{display:flex;min-height:100vh}
+.sidebar{display:none}
+.main{flex:1;min-width:0;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+@media(min-width:900px){
+  .sidebar{display:flex;flex-direction:column;width:248px;flex-shrink:0;position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--bg2);transition:width .22s ease,padding .22s ease}
+  .sidebar.collapsed{width:76px;padding:22px 10px}
+  .sidebar.collapsed .brand{flex-direction:column;gap:10px;padding:0 0 20px}
+  .sidebar.collapsed .brand-txt,
+  .sidebar.collapsed .nav-txt,
+  .sidebar.collapsed .nav-item .cnt,
+  .sidebar.collapsed .user-meta{display:none}
+  .sidebar.collapsed .nav-item{justify-content:center;padding:11px 0}
+  .sidebar.collapsed .user-card{justify-content:center;padding:8px}
+  .sidebar.collapsed .side-toggle svg{transform:rotate(180deg)}
+  .main{padding-bottom:40px}
+  .tabbar{display:none!important}
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 24px}
+.brand-logo{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 8px 24px -6px rgba(214,31,180,.6);flex-shrink:0}
+.brand-txt{min-width:0;flex:1}
+.brand b{display:block;font-size:15px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.brand span{font-size:12px;color:var(--muted);white-space:nowrap}
+.side-toggle{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);flex-shrink:0;transition:.15s}
+.side-toggle:hover{color:var(--text);border-color:var(--line2)}
+.side-toggle svg{transition:transform .22s ease}
 
-    <style>
-        :root {
-            --bg-color: #0b0f19; --card-bg: #151b2b; --text-main: #f8fafc; --text-muted: #94a3b8;
-            --border-color: rgba(255, 255, 255, 0.08); --border-hover: rgba(203, 17, 171, 0.4);
-            --glass-header: rgba(11, 15, 25, 0.85); --tag-bg: rgba(255, 255, 255, 0.05);
-            --tag-text: #cbd5e1; --wb-accent: #cb11ab; --wb-gradient: linear-gradient(135deg, #cb11ab 0%, #481173 100%);
-            --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.4); --highlight-bg: rgba(203, 17, 171, 0.25);
-        }
-        :root[data-theme="light"] {
-            --bg-color: #f1f5f9; --card-bg: #ffffff; --text-main: #0f172a; --text-muted: #64748b;
-            --border-color: rgba(0, 0, 0, 0.06); --border-hover: rgba(203, 17, 171, 0.3);
-            --glass-header: rgba(241, 245, 249, 0.9); --tag-bg: rgba(15, 23, 42, 0.04);
-            --tag-text: #475569; --shadow-hover: 0 12px 32px rgba(15, 23, 42, 0.08); --highlight-bg: rgba(203, 17, 171, 0.15);
-        }
-        body { background-color: var(--bg-color); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s; }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--wb-accent); }
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--muted);font-weight:600;font-size:14px;transition:.15s;width:100%;text-align:left;white-space:nowrap}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--text)}
+.nav-item.active svg{color:var(--accent)}
+.nav-item .cnt{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface2);padding:2px 8px;border-radius:99px}
+.side-bottom{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.user-card{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0}
+.user-card b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.user-card span{font-size:11px;color:var(--muted)}
 
-        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px; box-sizing: border-box; }
-        .login-box { background: var(--card-bg); border: 1px solid var(--border-color); padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.1); width: 100%; max-width: 360px; }
-        .login-box h2 { margin-top: 0; font-weight: 700; font-size: 24px; }
-        .login-box p { color: var(--text-muted); margin-bottom: 30px; font-size: 14px; }
-        .input-wrapper { margin-bottom: 20px; }
-        input { width: 100%; box-sizing: border-box; padding: 14px 20px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 16px; outline: none; transition: all 0.2s; text-align: center; }
-        input:focus { border-color: var(--wb-accent); box-shadow: 0 0 0 3px rgba(203, 17, 171, 0.15); }
-        button.primary-btn { background: var(--wb-gradient); color: white; border: none; padding: 14px 25px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: opacity 0.2s, transform 0.1s; }
-        button.primary-btn:hover { opacity: 0.95; }
-        button.primary-btn:active { transform: scale(0.98); }
-        button.primary-btn:disabled { opacity: 0.6; cursor: wait; }
-        .error-msg { color: #ef4444; font-size: 13px; margin-top: 15px; display: none; font-weight: 500; }
+/* HEADER */
+.header{position:sticky;top:0;z-index:50;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+@media(min-width:900px){.header{padding:22px 36px 14px}}
+.h-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.h-title{font-size:26px;font-weight:800;letter-spacing:-.6px}
+.h-sub{font-size:13px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.2);flex-shrink:0}
+.h-actions{display:flex;gap:8px}
+.ibtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);transition:.15s}
+.ibtn:hover{color:var(--text);border-color:var(--line2)}
+.ibtn:active{transform:scale(.94)}
+.ibtn.ready{background:var(--grad);color:#fff;border:none;box-shadow:0 6px 18px -6px rgba(214,31,180,.7)}
 
-        .container { display: none; max-width: 1280px; margin: 0 auto; animation: fadeIn 0.3s; flex-direction: column; min-height: 100vh; }
-        .content-padding { padding: 0 24px 60px 24px; flex-grow: 1; }
-        @media (min-width: 768px) { .content-padding { padding: 0 48px 60px 48px; } }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.search{position:relative;display:flex;align-items:center}
+.search svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+.search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;padding:0 90px 0 44px;outline:none;transition:.2s}
+.search input:focus{border-color:rgba(214,31,180,.5);box-shadow:0 0 0 4px var(--accent-soft)}
+.s-clear{position:absolute;right:68px;width:28px;height:28px;border-radius:8px;display:none;place-items:center;color:var(--muted)}
+.s-clear:hover{color:var(--text);background:var(--surface2)}
+.kbd{position:absolute;right:12px;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line2);padding:3px 7px;border-radius:7px}
+@media(max-width:899px){.kbd{display:none}.s-clear{right:10px}}
+mark.hl{background:var(--accent-soft);color:inherit;border-radius:4px;padding:0 3px}
 
-        .sticky-header { position: sticky; top: 0; z-index: 100; background: var(--glass-header); backdrop-filter: blur(24px); padding: calc(24px + env(safe-area-inset-top)) 24px 16px 24px; border-bottom: 1px solid var(--border-color); }
-        @media (min-width: 768px) { .sticky-header { padding: calc(32px + env(safe-area-inset-top)) 48px 16px 48px; } }
+.chips{display:flex;gap:8px;overflow-x:auto;padding-top:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;height:34px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:7px;transition:.15s;white-space:nowrap}
+.chip:hover{color:var(--text)}
+.chip.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip .n{font-size:11px;opacity:.65}
 
-        .header-area { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
-        .header-area h1 { margin: 0; font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .user-badge { font-size: 11px; background: rgba(203, 17, 171, 0.15); color: #ff71e1; padding: 4px 10px; border-radius: 100px; font-weight: 700; border: 1px solid rgba(203, 17, 171, 0.3); display: none; }
-        :root[data-theme="light"] .user-badge { color: #a20d89; }
-        .header-actions { display: flex; gap: 10px; }
-        .icon-btn, .share-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; height: 40px; }
-        .icon-btn { width: 40px; font-size: 18px; }
-        .icon-btn:hover:not(:disabled) { border-color: var(--text-muted); }
-        .icon-btn:disabled { opacity: 0.6; cursor: wait; }
-        .icon-btn.spinning span { display: inline-block; animation: spin 0.9s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .share-btn { font-weight: 600; font-size: 13px; padding: 0 16px; gap: 8px; }
-        .share-btn:hover { border-color: var(--wb-accent); color: var(--wb-accent); }
+/* CONTENT */
+.content{padding:18px 16px}
+@media(min-width:900px){.content{padding:24px 36px}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.stat .l{font-size:12px;color:var(--muted);font-weight:500}
+.stat .v{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-top:4px}
+.stat.hl{background:var(--grad);border:none;color:#fff}
+.stat.hl .l{color:rgba(255,255,255,.78)}
 
-        .search-container { position: relative; margin-bottom: 20px; display: flex; align-items: center; }
-        .search-container svg { position: absolute; left: 16px; color: var(--text-muted); width: 20px; height: 20px; pointer-events: none; }
-        .search-container input { padding-left: 48px; padding-right: 48px; text-align: left; }
-        .clear-btn { position: absolute; right: 10px; background: transparent; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; display: none; width: 30px; height: 30px; align-items: center; justify-content: center; }
-        .clear-btn:hover { color: var(--text-main); }
-        mark.highlight { background: var(--highlight-bg); color: inherit; border-radius: 3px; padding: 0 2px; }
+.section-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 12px;flex-wrap:wrap}
+.section-h h2{font-size:17px;font-weight:700;letter-spacing:-.2px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.seg button.on{background:var(--surface2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sort{height:36px;border-radius:11px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:0 10px;outline:none}
 
-        .nav-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border-color); scrollbar-width: none; }
-        .nav-tabs::-webkit-scrollbar { display: none; }
-        .tab-button { background: transparent; border: none; color: var(--text-muted); padding: 12px 16px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
-        .tab-button:hover, .tab-button.active { color: var(--text-main); }
-        .tab-button.active { border-bottom-color: var(--wb-accent); }
-        .tab-count { background: var(--border-color); color: var(--text-muted); padding: 2px 8px; border-radius: 100px; font-size: 11px; font-weight: 700; }
-        .tab-button.active .tab-count { background: rgba(203, 17, 171, 0.15); color: var(--wb-accent); }
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px}
+@media(max-width:400px){.grid{grid-template-columns:1fr}}
 
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding-top: 24px; }
-        .card-link { text-decoration: none; color: inherit; display: block; outline: none; border-radius: 16px; cursor: pointer; animation: fadeInUp 0.3s forwards; }
-        .card-link.no-url { cursor: default; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* RESOURCE CARD */
+.card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;transition:transform .2s,box-shadow .2s,border-color .2s;display:flex;flex-direction:column;gap:12px;animation:rise .25s ease both;position:relative;overflow:hidden;cursor:pointer}
+.card::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3.5px;border-radius:0 4px 4px 0;background:var(--st-c,var(--blue))}
+.card.no-url{cursor:default}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@media(hover:hover){.card:not(.no-url):hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line2)}}
+.card:active:not(.no-url){transform:scale(.99)}
 
-        .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; min-height: 200px; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: 0.2s; height: 100%; box-sizing: border-box; }
-        .card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-color: var(--card-status-color, transparent); }
-        .card.status-blue { --card-status-color: #3b82f6; }
-        .card.status-red { --card-status-color: #ef4444; }
-        .card.status-green { --card-status-color: #10b981; }
-        @media (min-width: 1024px) { .card-link:not(.no-url) .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--border-hover); } }
+.c-top{display:flex;gap:12px;align-items:flex-start}
+.c-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;background:var(--surface2);font-size:22px;overflow:hidden}
+.c-icon img{width:30px;height:30px;object-fit:contain;border-radius:6px}
+.c-main{flex:1;min-width:0}
+.c-title{font-size:15.5px;font-weight:700;letter-spacing:-.2px;line-height:1.3;word-break:break-word}
+.c-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:6px;margin-bottom:4px}
+.c-top-acts{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.top-b{font-size:11px;font-weight:700;background:rgba(245,176,20,.14);color:var(--yellow);padding:3px 7px;border-radius:8px;white-space:nowrap}
+.fav{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--dim);transition:.2s}
+.fav:hover{color:var(--yellow);background:var(--surface2)}
+.fav.on{color:var(--yellow)}
+.fav.on svg{fill:var(--yellow)}
 
-        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-        .card-title-group { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
-        .card-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .top-badge {
-            background: var(--tag-bg); border: 1px solid var(--border-color);
-            padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
-            color: var(--text-main); white-space: nowrap;
-        }
-        .search-tab-pill {
-            display: inline-flex; align-items: center; align-self: flex-start;
-            font-size: 11px; font-weight: 600; color: var(--wb-accent);
-            background: rgba(203, 17, 171, 0.12); border: 1px solid rgba(203, 17, 171, 0.25);
-            padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
-        }
-        .glass-icon { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
-        .emoji-icon { font-size: 26px; line-height: 1; flex-shrink: 0; }
-        .card h3 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text-main); padding-top: 2px; word-break: break-word; }
-        .fav-btn { background: transparent; border: none; cursor: pointer; font-size: 22px; color: var(--text-muted); opacity: 0.6; padding: 0; transition: 0.2s; z-index: 10; display: flex; align-items: center; justify-content: center; }
-        .fav-btn:hover { opacity: 1; transform: scale(1.1); }
-        .fav-btn.active { color: #f59e0b; opacity: 1; }
+.c-desc{font-size:13.5px;line-height:1.5;color:var(--muted);white-space:pre-line;flex-grow:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);transition:.15s}
+.tag:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 
-        .card p { color: var(--text-muted); font-size: 13.5px; line-height: 1.5; flex-grow: 1; margin: 0 0 16px 0; white-space: pre-line; }
-        .tag-container { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
-        .tag { background: var(--tag-bg); border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--tag-text); cursor: pointer; transition: 0.2s; }
-        .tag:hover { border-color: var(--wb-accent); color: var(--wb-accent); background: rgba(203, 17, 171, 0.08); }
+.c-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+.st-lbl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.st-dot{width:8px;height:8px;border-radius:50%;background:var(--st-c,var(--blue))}
+.c-foot-r{display:flex;align-items:center;gap:6px}
+.info-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--surface2);color:var(--muted);transition:.15s}
+.info-btn:hover{color:var(--text)}
+.go-sm{height:32px;padding:0 12px;border-radius:10px;background:var(--accent-soft);color:var(--text);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+.card:not(.no-url):hover .go-sm{background:var(--grad);color:#fff}
+.go-sm.muted{background:var(--surface2);color:var(--dim)}
 
-        .card-footer { border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-        .status { display: flex; align-items: center; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
-        .status-blue .dot { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.4); }
-        .status-red .dot { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.4); }
-        .status-green .dot { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.4); }
-        .card-footer-action { color: var(--text-main); display: flex; align-items: center; transition: 0.2s; }
-        .card-link:not(.no-url) .card:hover .card-footer-action { color: var(--wb-accent); }
-        .card-footer-action.muted { color: var(--text-muted); opacity: 0.7; }
+/* TABLE VIEW */
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:grid;grid-template-columns:12px 1.6fr 1fr 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--surface2)}
+.row.h{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px;cursor:default;background:var(--bg2)}
+.row .t{font-weight:700}
+.row .s{font-size:11.5px;color:var(--muted)}
+@media(max-width:700px){.row{grid-template-columns:12px 1fr auto}.row>:nth-child(3),.row>:nth-child(4){display:none}}
 
-        .skeleton-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; min-height: 200px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-        .skeleton-shimmer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent); animation: shimmer 1.5s infinite; }
-        :root[data-theme="light"] .skeleton-shimmer { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.03), transparent); }
-        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-        .skeleton-line { background: var(--border-color); border-radius: 6px; margin-bottom: 12px; }
-        .skeleton-line.title { width: 60%; height: 20px; margin-bottom: 20px; }
-        .skeleton-line.desc1 { width: 90%; height: 12px; }
-        .skeleton-line.desc2 { width: 70%; height: 12px; margin-bottom: 20px; }
-        .skeleton-line.footer { width: 40%; height: 12px; margin-top: auto; border-radius: 4px; }
+/* PROFILE */
+.profile{max-width:560px;display:flex;flex-direction:column;gap:14px}
+.p-head{display:flex;align-items:center;gap:16px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.p-head .avatar{width:60px;height:60px;font-size:22px}
+.p-head b{font-size:18px;display:block}
+.p-head span{font-size:13px;color:var(--muted)}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;transition:.12s}
+.opt:hover{background:var(--surface2)}
+.opt:last-child{border-bottom:none}
+.opt .oi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
+.opt b{font-size:14px;font-weight:600;display:block}
+.opt span{font-size:12px;color:var(--muted)}
 
-        .empty-state { grid-column: 1 / -1; text-align: center; padding: 60px 20px; }
-        .empty-state-icon { font-size: 48px; opacity: 0.5; margin-bottom: 12px; display: inline-block; }
-        .empty-state h3 { margin: 0 0 8px 0; font-size: 18px; }
-        .empty-state p { color: var(--text-muted); margin: 0 0 20px 0; font-size: 14px; }
-        .retry-btn { display: inline-block; width: auto; padding: 10px 22px; font-size: 14px; }
+/* FORMS & SHEETS */
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.fld label{font-size:12px;font-weight:700;color:var(--muted)}
+.fld input,.fld select{height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);font:inherit;font-size:14px;padding:0 12px;outline:none}
+.fld input:focus,.fld select:focus{border-color:var(--accent)}
+.u-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
+.u-row:hover{border-color:var(--line2)}
+.u-row b{font-size:14px;display:block}
+.u-row span{font-size:12px;color:var(--muted)}
+.u-badge{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+.u-badge.ok{background:rgba(34,197,94,.14);color:var(--green)}
+.u-badge.blk{background:rgba(239,68,68,.14);color:var(--red)}
+.inst-card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;font-size:13.5px;line-height:1.5}
+.inst-card b{display:block;margin-bottom:4px;font-size:14px}
+.inst-card span{color:var(--muted)}
 
-        .footer-copyright { text-align: center; padding: 30px 0 20px 0; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text-muted); opacity: 0.4; }
+/* TABBAR (mobile) */
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:space-around;background:var(--glass);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--line2);border-radius:24px;padding:8px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:16px;color:var(--muted);font-size:10.5px;font-weight:600;transition:.2s;position:relative}
+.tab.active{color:var(--text);background:var(--accent-soft)}
+.tab.active svg{color:var(--accent)}
+.tab .bd{position:absolute;top:2px;right:calc(50% - 20px);min-width:16px;height:16px;border-radius:99px;background:var(--accent);color:#fff;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
 
-        #toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: var(--bg-color); padding: 12px 24px; border-radius: 100px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: bottom 0.4s; z-index: 2000; pointer-events: none; max-width: calc(100vw - 40px); text-align: center; }
-        #toast.show { bottom: calc(24px + env(safe-area-inset-bottom)); }
-    </style>
+/* SHEET */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);z-index:100;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:101;background:var(--surface);border-radius:28px 28px 0 0;max-height:90vh;overflow-y:auto;transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.9,.3,1);padding:10px 18px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line2)}
+.sheet.on{transform:translateY(0)}
+@media(min-width:900px){
+  .sheet{left:auto;top:0;width:460px;max-height:none;height:100vh;border-radius:0;border-left:1px solid var(--line2);border-top:none;transform:translateX(105%);padding:24px}
+  .sheet.on{transform:translateX(0)}
+  .grab{display:none}
+}
+.grab{width:42px;height:5px;border-radius:99px;background:var(--line2);margin:0 auto 14px}
+.s-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.s-head h3{font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.25}
+.s-close{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.s-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.s-act{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:var(--surface2);font-size:11.5px;font-weight:600;color:var(--muted);transition:.15s;text-decoration:none}
+.s-act:hover{color:var(--text)}
+.s-act.pri{background:var(--grad);color:#fff}
+.s-sec{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:18px 2px 8px}
+.kv{background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+[data-theme="light"] .kv{background:var(--surface2)}
+.kv-r{display:flex;justify-content:space-between;gap:14px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13.5px;cursor:copy;transition:.12s}
+.kv-r:last-child{border-bottom:none}
+.kv-r:hover{background:var(--accent-soft)}
+.kv-r span{color:var(--muted);flex-shrink:0}
+.kv-r b{font-weight:600;text-align:right;word-break:break-word}
+.mynote{width:100%;min-height:76px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:13.5px;padding:12px;resize:vertical;outline:none}
+.mynote:focus{border-color:rgba(214,31,180,.5)}
+
+/* TOAST & MISC */
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--text);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:600;z-index:400;transition:.3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:900px){.toast{bottom:30px}}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty svg{width:44px;height:44px;margin-bottom:12px;color:var(--dim)}
+.empty h3{color:var(--text);font-size:17px;margin-bottom:6px}
+.copyright{text-align:center;padding:34px 0 12px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);opacity:.45}
+</style>
 </head>
 <body>
 
-<div id="loginScreen">
-    <div class="login-box">
-        <h2>Софрино КБТ</h2>
-        <p>Навигатор корпоративных ресурсов</p>
-        <div class="input-wrapper">
-            <input type="password" id="passwordInput" placeholder="Введите пароль" autocomplete="off">
-        </div>
-        <button type="button" class="primary-btn" id="loginBtn">Войти в систему</button>
-        <div id="errorMsg" class="error-msg">Неверный пароль. Попробуйте еще раз.</div>
+<!-- ЭКРАН АВТОРИЗАЦИИ -->
+<div class="auth-screen" id="authScreen">
+  <form class="auth-box" id="authForm">
+    <div class="brand-logo"><svg class="i" viewBox="0 0 24 24" data-i="warehouse"></svg></div>
+    <div>
+      <h1>Софрино КБТ</h1>
+      <p>Навигатор корпоративных ресурсов RWB</p>
     </div>
+    <input class="pin-input" id="pinInput" type="password" autocomplete="current-password" placeholder="••••" required>
+    <div class="auth-err" id="authErr"></div>
+    <button class="btn-pri" id="authBtn" type="submit">Войти в систему</button>
+  </form>
 </div>
 
-<div class="container" id="mainContainer">
-    <div class="sticky-header">
-        <div class="header-area">
-            <h1>Навигатор Софрино <span id="userBadge" class="user-badge"></span></h1>
-            <div class="header-actions">
-                <button type="button" class="icon-btn" id="refreshBtn" title="Обновить данные" aria-label="Обновить данные"><span>🔄</span></button>
-                <button type="button" class="icon-btn" id="themeIcon" title="Сменить тему" aria-label="Сменить тему">☀️</button>
-                <button type="button" class="share-btn" id="shareBtn">📤 Поделиться</button>
-                <button type="button" class="icon-btn" id="logoutBtn" title="Выйти" aria-label="Выйти">🚪</button>
-            </div>
-        </div>
-        <div class="search-container">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="searchInput" placeholder="Поиск по базе ресурсов (нажмите / для фокуса)...">
-            <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Очистить поиск">&times;</button>
-        </div>
-        <nav class="nav-tabs" id="tabsContainer"></nav>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><svg class="i" viewBox="0 0 24 24" data-i="warehouse"></svg></div>
+      <div class="brand-txt"><b>Софрино КБТ</b><span>Навигатор RWB</span></div>
+      <button class="side-toggle" data-act="toggleSide" title="Свернуть / развернуть панель">
+        <svg class="i sm" viewBox="0 0 24 24" data-i="chevL"></svg>
+      </button>
     </div>
+    <nav id="sideNav"></nav>
+    <div class="side-bottom">
+      <button class="nav-item" data-act="install" title="Установить приложение"><svg class="i" viewBox="0 0 24 24" data-i="download"></svg><span class="nav-txt">Установить</span></button>
+      <button class="nav-item" data-act="theme" title="Тема оформления"><svg class="i" viewBox="0 0 24 24" data-i="moon"></svg><span class="nav-txt">Тема оформления</span></button>
+      <div class="user-card" title="Профиль">
+        <div class="avatar" id="sideAvatar">СК</div>
+        <div class="user-meta"><b id="sideUser">Загрузка…</b><span id="sideRole">Сотрудник</span></div>
+      </div>
+    </div>
+  </aside>
 
-    <div class="content-padding">
-        <main id="contentArea" class="grid"></main>
-        <div class="footer-copyright">DEVELOPED BY D. MARTINKEVICH FOR SOFRINOKBT</div>
-    </div>
+  <div class="main">
+    <header class="header">
+      <div class="h-top">
+        <div>
+          <div class="h-title" id="pageTitle">Ресурсы</div>
+          <div class="h-sub"><span class="live-dot"></span><span id="pageSub">Синхронизация…</span></div>
+        </div>
+        <div class="h-actions">
+          <button class="ibtn" data-act="install" id="installBtn" title="Установить приложение"><svg class="i" viewBox="0 0 24 24" data-i="download"></svg></button>
+          <button class="ibtn" data-act="refresh" id="refreshBtn" title="Обновить с сервера"><svg class="i" viewBox="0 0 24 24" data-i="refresh"></svg></button>
+          <button class="ibtn" data-act="theme" title="Сменить тему"><svg class="i" viewBox="0 0 24 24" data-i="sun"></svg></button>
+        </div>
+      </div>
+      <div id="searchBlock">
+        <div class="search">
+          <svg class="i" viewBox="0 0 24 24" data-i="search"></svg>
+          <input id="q" placeholder="Поиск по базе ресурсов (Ctrl+K или /)…" autocomplete="off">
+          <button class="s-clear" id="clearQ" title="Очистить"><svg class="i sm" viewBox="0 0 24 24" data-i="x"></svg></button>
+          <span class="kbd">Ctrl K</span>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </header>
+
+    <main class="content" id="content"></main>
+    <div class="copyright">DEVELOPED BY D. MARTINKEVICH FOR SOFRINO KBT</div>
+  </div>
 </div>
 
-<div id="toast">Уведомление</div>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxEFFUCXl25LxzQ3GwQCNs5K2ePQm221BsjR_IoKQkwU_fuR55G_Y7FrwOmGZjCdYyGDg/exec';
-
-const STORAGE_KEYS = {
-    token: 'sof_auth_token',
-    user: 'sof_auth_user',
-    favorites: 'wb_favorites',
-    theme: 'sof_theme',
-    cache: 'sof_data_cache',
-    tabsCache: 'sof_tabs_cache',
-    clickStats: 'wb_click_stats'
-};
+/* ===================== НАСТРОЙКА ПОДКЛЮЧЕНИЯ ===================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxEFFUCXl25LxzQ3GwQCNs5K2ePQm221BsjR_IoKQkwU_fuR55G_Y7FrwOmGZjCdYyGDg/exec';
 
 const TAB_ICONS = {
-    'Избранное': '⭐',
-    'Главная': '🏠',
-    'Входящий поток': '📥',
-    'Последняя миля': '🚚',
-    'Интернет Ресурсы': '🌐',
-    'Обучение': '🎓'
+  'Главная': '🏠',
+  'Входящий поток': '📥',
+  'Последняя миля': '🚚',
+  'Интернет Ресурсы': '🌐',
+  'Обучение': '🎓'
 };
 
-const FALLBACK_TABS = ['Главная', 'Входящий поток', 'Последняя миля', 'Интернет Ресурсы', 'Обучение'];
+/* ---------- ИКОНКИ ---------- */
+const ICONS={
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+warehouse:'<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/>',
+layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+user:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+chevL:'<path d="m15 18-6-6 6-6"/>',
+share:'<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+list:'<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+ext:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${ICONS[n]||''}</svg>`;
+const hydrate=root=>root.querySelectorAll('svg[data-i]').forEach(s=>{s.innerHTML=ICONS[s.dataset.i]||'';s.removeAttribute('data-i')});
 
-let linksData = [];
-let serverTabs = safeGetJSON(STORAGE_KEYS.tabsCache, []);
-let currentTab = 'Главная';
-let favorites = safeGetJSON(STORAGE_KEYS.favorites, []);
-let clickStats = safeGetJSON(STORAGE_KEYS.clickStats, {});
-let searchTimeout = null;
-let toastTimer = null;
-let isLoading = false;
+/* ---------- PWA УСТАНОВКА ---------- */
+let deferredInstallPrompt=null;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 
-document.addEventListener('DOMContentLoaded', initApp);
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').then(r=>r.update()).catch(()=>{});
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  document.getElementById('installBtn')?.classList.add('ready');
+});
+window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  const b=document.getElementById('installBtn');
+  if(b)b.style.display='none';
+  toast('✓ Приложение установлено');
+});
 
-function initApp() {
-    initTheme();
-    bindEvents();
+async function handleInstallClick(){
+  if(isStandalone()){toast('Приложение уже установлено');return}
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const {outcome}=await deferredInstallPrompt.userChoice;
+    if(outcome==='accepted')toast('Установка запущена…');
+    deferredInstallPrompt=null;
+    document.getElementById('installBtn')?.classList.remove('ready');
+    return;
+  }
+  openSheet(`<div class="grab"></div>
+    <div class="s-head"><div><h3>Установить приложение</h3><div class="h-sub">Запуск в отдельном окне с рабочего стола</div></div><button class="s-close" data-close>${ic('x','i sm')}</button></div>
+    <div class="inst-card"><b>Windows (Chrome / Edge / Яндекс)</b><span>Нажмите значок установки справа в адресной строке или меню браузера → <b>Приложения → Установить сайт как приложение</b>.</span></div>
+    <div class="inst-card"><b>Android (Chrome)</b><span>Меню <b>⋮</b> справа сверху → <b>Установить приложение</b>.</span></div>
+    <div class="inst-card"><b>iPhone (Safari)</b><span>Кнопка <b>Поделиться</b> внизу экрана → <b>На экран «Домой»</b> → <b>Добавить</b>.</span></div>`);
+}
 
-    const oldLogin = sessionStorage.getItem('isLoggedIn');
-    const savedToken = localStorage.getItem(STORAGE_KEYS.token);
+/* ---------- ХРАНИЛИЩЕ И СОСТОЯНИЕ ---------- */
+const LS={
+  get:(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch{return def}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+function getDeviceId(){
+  let id=localStorage.getItem('sof_dev_id');
+  if(!id){id='d_'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('sof_dev_id',id)}
+  return id;
+}
 
-    if (oldLogin === 'true' && !savedToken) {
-        sessionStorage.removeItem('isLoggedIn');
-        showLoginScreen();
-        return;
+// Бесшовный подхват старого токена из прошлой версии Софрино
+const savedSess=LS.get('sof_session_v2',null);
+const legacyToken=localStorage.getItem('sof_auth_token')||'';
+const legacyUser=localStorage.getItem('sof_auth_user')||'';
+
+let LINKS=[];
+let TABS_LIST=[];
+
+const S={
+  token:savedSess?.token||legacyToken,
+  user:savedSess?.user||legacyUser,
+  isAdmin:Boolean(savedSess?.isAdmin),
+  version:LS.get('sof_cache_v2',{}).version||'',
+  updatedAt:LS.get('sof_cache_v2',{}).savedAt||0,
+  nav:'res',            // res | top | fav | me
+  section:'Главная',    // текущая вкладка из таблицы (или 'all')
+  q:'',
+  view:LS.get('sof_view','grid'),
+  sort:'popular',
+  fav:new Set(LS.get('wb_favorites',[])),
+  clicks:LS.get('wb_click_stats',{}),
+  notes:LS.get('sof_notes',{}),
+  sideCollapsed:LS.get('sof_side_col',false)
+};
+
+const statusColor={green:'#22c55e',red:'#ef4444',blue:'#3b82f6',yellow:'#f5b014'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const safeUrl=u=>/^(https?:\/\/|mailto:|tel:|tg:\/\/)/i.test(String(u||'').trim())?String(u).trim():'';
+function initials(name){const p=String(name||'СК').trim().split(/\s+/);return ((p[0]?.[0]||'')+(p[1]?.[0]||p[0]?.[1]||'')).toUpperCase()||'СК'}
+function tabLabel(t){return (TAB_ICONS[t]||'📁')+' '+t}
+
+function hl(text,q){
+  const safe=esc(text);
+  if(!q)return safe;
+  const re=new RegExp('('+q.replace(/[-/\\^$*+?.()|[\]{}]/g,'\\$&')+')','gi');
+  return safe.replace(re,'<mark class="hl">$1</mark>');
+}
+
+/* ---------- API ---------- */
+async function api(action,payload={}){
+  const body=Object.assign({action,token:S.token,deviceId:getDeviceId()},payload);
+  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),cache:'no-store'});
+  const data=await res.json();
+  if(data.revoked&&action!=='auth'){
+    clearSession();
+    showAuth(data.error||'Сессия истекла. Войдите заново.');
+    throw new Error(data.error||'Сессия истекла');
+  }
+  return data;
+}
+
+function saveSession(token,user,isAdmin){
+  S.token=token;S.user=user;S.isAdmin=Boolean(isAdmin);
+  LS.set('sof_session_v2',{token:S.token,user:S.user,isAdmin:S.isAdmin});
+  localStorage.removeItem('sof_auth_token');
+}
+function clearSession(){
+  S.token='';S.user='';S.isAdmin=false;S.version='';
+  localStorage.removeItem('sof_session_v2');
+  localStorage.removeItem('sof_auth_token');
+  localStorage.removeItem('sof_cache_v2');
+}
+
+function applyPayload(data){
+  LINKS=Array.isArray(data.links)?data.links:[];
+  TABS_LIST=Array.isArray(data.tabs)?data.tabs:[];
+  // Чистим избранное от удалённых карточек
+  const validIds=new Set(LINKS.map(l=>l.id));
+  S.fav=new Set([...S.fav].filter(id=>validIds.has(id)));
+  LS.set('wb_favorites',[...S.fav]);
+
+  if(S.section!=='all'&&!TABS_LIST.includes(S.section)){
+    S.section=TABS_LIST.includes('Главная')?'Главная':(TABS_LIST[0]||'all');
+  }
+  if(data.version)S.version=data.version;
+  S.updatedAt=Date.now();
+  LS.set('sof_cache_v2',{version:S.version,savedAt:S.updatedAt,tabs:TABS_LIST,links:LINKS});
+}
+
+async function syncData(force=false){
+  try{
+    const data=await api('getData',{version:force?'':S.version,force});
+    if(!data.ok){toast(data.error||'Ошибка загрузки');return}
+    saveSession(data.sessionToken||S.token,data.user,data.isAdmin);
+    if(!data.notModified)applyPayload(data);
+    else{S.updatedAt=Date.now();LS.set('sof_cache_v2',Object.assign(LS.get('sof_cache_v2',{}),{savedAt:S.updatedAt}))}
+    updateUserUI();
+    render();
+    if(force)toast('✓ База обновлена');
+  }catch(e){
+    if(LINKS.length)toast('Показан кэш: '+e.message);
+  }
+}
+
+/* ---------- АВТОРИЗАЦИЯ ---------- */
+function showAuth(err=''){
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('authErr').textContent=err;
+  setTimeout(()=>document.getElementById('pinInput').focus(),50);
+}
+function hideAuth(){document.getElementById('authScreen').classList.add('hidden')}
+
+document.getElementById('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pin=document.getElementById('pinInput').value.trim();
+  const btn=document.getElementById('authBtn');
+  const err=document.getElementById('authErr');
+  err.textContent='';btn.disabled=true;btn.textContent='Проверка…';
+  try{
+    const data=await api('auth',{token:pin});
+    if(!data.ok){err.textContent=data.error||'Неверный пароль';return}
+    saveSession(data.sessionToken,data.user,data.isAdmin);
+    applyPayload(data);
+    document.getElementById('pinInput').value='';
+    hideAuth();
+    updateUserUI();
+    render();
+    toast('Добро пожаловать, '+data.user);
+  }catch(ex){
+    err.textContent=ex.message||'Ошибка подключения к серверу';
+  }finally{
+    btn.disabled=false;btn.textContent='Войти в систему';
+  }
+});
+
+function updateUserUI(){
+  document.getElementById('sideAvatar').textContent=initials(S.user);
+  document.getElementById('sideUser').textContent=S.user||'Сотрудник';
+  document.getElementById('sideRole').textContent=S.isAdmin?'Администратор':'Сотрудник';
+}
+function applySidebarState(){
+  document.getElementById('sidebar').classList.toggle('collapsed',S.sideCollapsed);
+}
+
+/* ---------- НАВИГАЦИЯ ---------- */
+const NAV_ITEMS=[
+  {k:'res',n:'Ресурсы',i:'layers'},
+  {k:'top',n:'Частые',i:'flame'},
+  {k:'fav',n:'Избранное',i:'star'},
+  {k:'me',n:'Профиль',i:'user'}
+];
+function getTopLinks(){return LINKS.filter(l=>(S.clicks[l.title]||0)>=5)}
+
+function renderNav(){
+  const cnt={res:LINKS.length,top:getTopLinks().length,fav:S.fav.size};
+  document.getElementById('sideNav').innerHTML=NAV_ITEMS.map(t=>`<button class="nav-item ${S.nav===t.k?'active':''}" data-nav="${t.k}" title="${t.n}">${ic(t.i)}<span class="nav-txt">${t.n}</span>${cnt[t.k]!=null?`<span class="cnt">${cnt[t.k]}</span>`:''}</button>`).join('');
+  document.getElementById('tabbar').innerHTML=NAV_ITEMS.map(t=>`<button class="tab ${S.nav===t.k?'active':''}" data-nav="${t.k}">${ic(t.i)}${t.n}${t.k==='fav'&&S.fav.size?`<span class="bd">${S.fav.size}</span>`:''}</button>`).join('');
+}
+
+function renderChips(){
+  const chips=[{k:'all',label:'Все',n:LINKS.length},...TABS_LIST.map(t=>({k:t,label:tabLabel(t),n:LINKS.filter(l=>l.tab===t).length}))];
+  document.getElementById('chips').innerHTML=chips.map(c=>`<button class="chip ${S.section===c.k?'active':''}" data-sec="${esc(c.k)}">${esc(c.label)}<span class="n">${c.n}</span></button>`).join('');
+}
+
+/* ---------- ФИЛЬТРАЦИЯ И РЕНДЕР КАРТОЧЕК ---------- */
+function getFilteredLinks(){
+  const q=S.q.trim().toLowerCase();
+  let list=LINKS.filter(l=>{
+    if(q){
+      return String(l.title||'').toLowerCase().includes(q)
+        ||String(l.desc||'').toLowerCase().includes(q)
+        ||String(l.tab||'').toLowerCase().includes(q)
+        ||(Array.isArray(l.tags)&&l.tags.some(t=>String(t).toLowerCase().includes(q)));
     }
+    if(S.nav==='fav')return S.fav.has(l.id);
+    if(S.nav==='top')return (S.clicks[l.title]||0)>=5;
+    if(S.section==='all')return true;
+    return l.tab===S.section;
+  });
 
-    if (savedToken) {
-        showAppScreen();
-        const savedUser = localStorage.getItem(STORAGE_KEYS.user);
-        if (savedUser) updateUserBadge(savedUser);
-        loadProtectedData(savedToken, false);
-    } else {
-        showLoginScreen();
+  if(S.sort==='popular')list.sort((a,b)=>(S.clicks[b.title]||0)-(S.clicks[a.title]||0));
+  else if(S.sort==='name')list.sort((a,b)=>a.title.localeCompare(b.title,'ru'));
+  else if(S.sort==='status'){
+    const ord={red:0,yellow:1,green:2,blue:3};
+    list.sort((a,b)=>(ord[a.status]??9)-(ord[b.status]??9));
+  }
+  return list;
+}
+
+function cardHtml(l,i){
+  const q=S.q.trim();
+  const isFav=S.fav.has(l.id);
+  const url=safeUrl(l.url);
+  const isShare=Boolean(url&&Array.isArray(l.tags)&&l.tags.includes('Ссылка'));
+  const isTop=(S.clicks[l.title]||0)>=5;
+  const stCol=statusColor[l.status]||statusColor.blue;
+  const iconHtml=l.iconUrl&&safeUrl(l.iconUrl)
+    ?`<img src="${esc(l.iconUrl)}" loading="lazy" alt="" onerror="this.replaceWith(document.createTextNode('${esc(l.iconEmoji||'📦')}'))">`
+    :esc(l.iconEmoji||'📦');
+
+  return `<article class="card ${url?'':'no-url'}" style="--st-c:${stCol};animation-delay:${Math.min(i*18,220)}ms" data-open="${esc(l.id)}">
+    <div class="c-top">
+      <div class="c-icon">${iconHtml}</div>
+      <div class="c-main">
+        ${(q||S.nav!=='res'||S.section==='all')&&l.tab?`<div class="c-pill">${esc(tabLabel(l.tab))}</div>`:''}
+        <div class="c-title">${hl(l.title,q)}</div>
+      </div>
+      <div class="c-top-acts">
+        ${isTop?'<span class="top-b">🔥 Топ</span>':''}
+        <button class="fav ${isFav?'on':''}" data-fav="${esc(l.id)}" aria-label="Избранное">${ic('star','i sm')}</button>
+      </div>
+    </div>
+    ${l.desc?`<div class="c-desc">${hl(l.desc,q)}</div>`:''}
+    ${Array.isArray(l.tags)&&l.tags.length?`<div class="tags">${l.tags.map(t=>`<button class="tag" data-tag="${esc(t)}">${hl(t,q)}</button>`).join('')}</div>`:''}
+    <div class="c-foot">
+      <span class="st-lbl"><span class="st-dot"></span>${esc(l.statusText||'Инфо')}</span>
+      <div class="c-foot-r">
+        <button class="info-btn" data-detail="${esc(l.id)}" title="Подробнее и заметка">${ic('info','i sm')}</button>
+        <span class="go-sm ${url?'':'muted'}">${!url?'Нет ссылки':(isShare?'Поделиться ↗':'Открыть ↗')}</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function tableHtml(list){
+  const q=S.q.trim();
+  return `<div class="tbl"><div class="row h"><span></span><span>Ресурс</span><span>Раздел</span><span>Статус</span><span></span></div>
+  ${list.map(l=>{
+    const stCol=statusColor[l.status]||statusColor.blue;
+    return `<div class="row" data-open="${esc(l.id)}">
+      <span class="st-dot" style="background:${stCol}"></span>
+      <div><div class="t">${hl(l.title,q)}</div><div class="s">${esc((l.desc||'').slice(0,80))}</div></div>
+      <span>${esc(l.tab||'—')}</span>
+      <span>${esc(l.statusText||'Инфо')}</span>
+      <div style="display:flex;gap:4px">
+        <button class="info-btn" data-detail="${esc(l.id)}">${ic('info','i sm')}</button>
+        <button class="fav ${S.fav.has(l.id)?'on':''}" data-fav="${esc(l.id)}">${ic('star','i sm')}</button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function resourcesView(){
+  const list=getFilteredLinks();
+  const title=S.q.trim()?`Результаты поиска`:(S.nav==='fav'?'Избранные ресурсы':(S.nav==='top'?'Часто используемые':(S.section==='all'?'Все ресурсы':S.section)));
+  const statsBar=`<div class="stats">
+    <div class="stat hl"><div class="l">Ресурсов в базе</div><div class="v">${LINKS.length}</div></div>
+    <div class="stat"><div class="l">В текущем списке</div><div class="v">${list.length}</div></div>
+    <div class="stat"><div class="l">Избранных</div><div class="v" style="color:var(--yellow)">${S.fav.size}</div></div>
+    <div class="stat"><div class="l">Частых (🔥 Топ)</div><div class="v" style="color:var(--green)">${getTopLinks().length}</div></div>
+  </div>`;
+  const head=`<div class="section-h"><h2>${esc(title)}</h2><div style="display:flex;gap:8px">
+    <select class="sort" id="sort">
+      <option value="popular">По популярности</option>
+      <option value="name">А–Я</option>
+      <option value="status">По статусу</option>
+    </select>
+    <div class="seg">
+      <button class="${S.view==='grid'?'on':''}" data-view="grid">${ic('grid','i sm')}</button>
+      <button class="${S.view==='table'?'on':''}" data-view="table">${ic('list','i sm')}</button>
+    </div>
+  </div></div>`;
+
+  if(!list.length){
+    const msg=S.nav==='top'?'Откройте любой ресурс 5 раз — он появится здесь':'Попробуйте изменить запрос или выбрать другой раздел';
+    return statsBar+head+`<div class="empty">${ic('search')}<h3>Ничего не найдено</h3><p>${msg}</p></div>`;
+  }
+  return statsBar+head+(S.view==='grid'?`<div class="grid">${list.map(cardHtml).join('')}</div>`:tableHtml(list));
+}
+
+function profileView(){
+  return `<div class="profile">
+    <div class="p-head"><div class="avatar">${initials(S.user)}</div><div><b>${esc(S.user||'Сотрудник')}</b><span>${S.isAdmin?'Администратор':'Сотрудник'} · Разделов: ${TABS_LIST.length}</span></div></div>
+    ${S.isAdmin?`<div class="s-sec">Администрирование</div>
+    <div class="group">
+      <button class="opt" data-act="users"><span class="oi">${ic('users')}</span><div><b>Сотрудники и доступы</b><span>Добавление, пароли, роли и блокировка</span></div></button>
+    </div>`:''}
+    <div class="s-sec">Приложение и настройки</div>
+    <div class="group">
+      <button class="opt" data-act="install"><span class="oi">${ic('download')}</span><div><b>Установить на устройство</b><span>Windows, Android, iPhone — запуск без браузера</span></div></button>
+      <button class="opt" data-act="theme"><span class="oi">${ic('moon')}</span><div><b>Тема оформления</b><span>Переключить тёмную / светлую</span></div></button>
+      <button class="opt" data-act="share"><span class="oi">${ic('share')}</span><div><b>Поделиться приложением</b><span>Скопировать ссылку для коллег</span></div></button>
+      <button class="opt" data-act="logout" style="color:var(--red)"><span class="oi" style="color:var(--red)">${ic('logout')}</span><div><b>Выйти из аккаунта</b><span>Закрыть сессию на сервере</span></div></button>
+    </div>
+  </div>`;
+}
+
+function render(){
+  renderNav();
+  const cur=NAV_ITEMS.find(x=>x.k===S.nav);
+  document.getElementById('pageTitle').textContent=cur.n;
+  document.getElementById('searchBlock').style.display=S.nav!=='me'?'':'none';
+  document.getElementById('chips').style.display=(S.nav==='res'&&!S.q.trim())?'':'none';
+  if(S.nav==='res')renderChips();
+
+  document.getElementById('content').innerHTML=S.nav==='me'?profileView():resourcesView();
+  const sort=document.getElementById('sort');if(sort)sort.value=S.sort;
+  const timeStr=S.updatedAt?new Date(S.updatedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
+  document.getElementById('pageSub').textContent=`Софрино КБТ · обновлено в ${timeStr}`;
+}
+
+/* ---------- ШТОРКА ДЕТАЛЕЙ КАРТОЧКИ ---------- */
+function openSheet(html){const sh=document.getElementById('sheet');sh.innerHTML=html;sh.scrollTop=0;document.getElementById('scrim').classList.add('on');sh.classList.add('on')}
+function closeSheet(){document.getElementById('scrim').classList.remove('on');document.getElementById('sheet').classList.remove('on')}
+
+function openDetail(id){
+  const l=LINKS.find(x=>x.id===id);if(!l)return;
+  const url=safeUrl(l.url);
+  const rows=[
+    ['Название',l.title],
+    ['Раздел',l.tab||'—'],
+    ['Статус',l.statusText||'Инфо'],
+    ['Теги',(l.tags||[]).join(', ')||'—'],
+    ['Описание',l.desc||'—'],
+    ['Ссылка',url||'Не указана']
+  ];
+  openSheet(`<div class="grab"></div>
+    <div class="s-head">
+      <div class="c-icon">${esc(l.iconEmoji||'📦')}</div>
+      <div><h3>${esc(l.title)}</h3><div class="h-sub">${esc(tabLabel(l.tab||''))}</div></div>
+      <button class="s-close" data-close>${ic('x','i sm')}</button>
+    </div>
+    <div class="s-actions">
+      ${url?`<a class="s-act pri" href="${esc(url)}" target="_blank" rel="noopener" data-track="${esc(l.title)}">${ic('ext')}Открыть</a>`:`<button class="s-act" disabled>${ic('ext')}Нет ссылки</button>`}
+      <button class="s-act" data-fav="${esc(l.id)}">${ic('star')}${S.fav.has(l.id)?'В избранном':'В избранное'}</button>
+      <button class="s-act" data-copyfull="${esc(l.id)}">${ic('copy')}Копировать</button>
+    </div>
+    <div class="s-sec">Информация · нажмите на строку для копирования</div>
+    <div class="kv">${rows.map(([k,v])=>`<div class="kv-r" data-copy="${esc(v)}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="s-sec">Личная заметка (хранится на этом устройстве)</div>
+    <textarea class="mynote" data-note="${esc(l.id)}" placeholder="Например: логин, комментарий или инструкция по таблице">${esc(S.notes[l.id]||'')}</textarea>`);
+}
+
+/* ---------- АДМИНКА: СОТРУДНИКИ ---------- */
+async function openUsersSheet(){
+  openSheet(`<div class="grab"></div><div class="s-head"><div><h3>Сотрудники</h3><div class="h-sub">Загрузка списка…</div></div><button class="s-close" data-close>${ic('x','i sm')}</button></div>`);
+  try{
+    const res=await api('listUsers');
+    if(!res.ok){toast(res.error||'Ошибка');closeSheet();return}
+    window._users=res.users||[];
+    openSheet(`<div class="grab"></div>
+      <div class="s-head"><div><h3>Сотрудники (${window._users.length})</h3><div class="h-sub">Нажмите для редактирования</div></div><button class="s-close" data-close>${ic('x','i sm')}</button></div>
+      <button class="btn-pri" style="width:100%;margin-bottom:14px" data-edituser="0">${ic('plus','i sm')}Добавить сотрудника</button>
+      ${window._users.map(u=>`<div class="u-row" data-edituser="${u.row}">
+        <div><b>${esc(u.name)}${u.isAdmin?' · Админ':''}</b><span>Пароль: ${esc(u.pinMasked||'—')} · Вход: ${esc(u.lastLogin||'не было')}</span></div>
+        <span class="u-badge ${u.blocked?'blk':'ok'}">${esc(u.status||'активен')}</span>
+      </div>`).join('')}`);
+  }catch(e){toast(e.message);closeSheet()}
+}
+
+function openUserForm(rowNum){
+  const u=(window._users||[]).find(x=>x.row===Number(rowNum))||{row:0,name:'',status:'активен',tables:'все',role:''};
+  openSheet(`<div class="grab"></div>
+    <div class="s-head"><div><h3>${u.row?'Редактировать':'Новый сотрудник'}</h3></div><button class="s-close" data-close>${ic('x','i sm')}</button></div>
+    <form id="userForm">
+      <input type="hidden" name="row" value="${u.row}">
+      <div class="fld"><label>ФИО / Имя</label><input name="name" value="${esc(u.name)}" required></div>
+      <div class="fld"><label>Пароль ${u.row?'(оставьте пустым, чтобы не менять)':'(от 4 символов)'}</label><input name="pin" placeholder="${u.row?'Не менять':'Например: 4821'}"></div>
+      <div class="fld"><label>Статус</label><select name="status">
+        <option value="активен" ${!u.blocked?'selected':''}>активен</option>
+        <option value="заблокирован" ${u.blocked?'selected':''}>заблокирован</option>
+      </select></div>
+      <div class="fld"><label>Роль</label><select name="role">
+        <option value="" ${!u.isAdmin?'selected':''}>Сотрудник</option>
+        <option value="админ" ${u.isAdmin?'selected':''}>Админ</option>
+      </select></div>
+      <div class="fld"><label>Доступ к разделам/карточкам (через запятую или «все»)</label><input name="tables" value="${esc(u.tables)}"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn-sec" type="button" data-act="users" style="flex:1">Назад</button>
+        <button class="btn-pri" type="submit" style="flex:2">Сохранить</button>
+      </div>
+    </form>`);
+}
+
+/* ---------- УТИЛИТЫ ---------- */
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+function copy(v,m){navigator.clipboard?.writeText(String(v)).catch(()=>{});toast(m||'Скопировано')}
+function trackClick(title){if(!title)return;S.clicks[title]=(S.clicks[title]||0)+1;LS.set('wb_click_stats',S.clicks)}
+function shareLink(url,title){
+  if(navigator.share)navigator.share({title,text:title+' — '+url,url}).catch(()=>{});
+  else copy(url,'Ссылка скопирована');
+}
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]').content=t==='light'?'#f4f4f7':'#0a0a10';
+  localStorage.setItem('sof_theme',t);
+}
+function toggleTheme(){applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light')}
+
+/* ---------- СОБЫТИЯ ---------- */
+document.addEventListener('click',async e=>{
+  const g=s=>e.target.closest(s);
+  let el;
+  if(el=g('[data-nav]')){S.nav=el.dataset.nav;render();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(el=g('[data-sec]')){S.section=el.dataset.sec;render();return}
+  if(el=g('[data-copy]')){e.stopPropagation();copy(el.dataset.copy,'Скопировано');return}
+  if(el=g('[data-copyfull]')){
+    const l=LINKS.find(x=>x.id===el.dataset.copyfull);
+    if(l){
+      const txt=[l.title,l.tab?`Раздел: ${l.tab}`:'',l.desc?`Описание: ${l.desc}`:'',l.url?`Ссылка: ${l.url}`:'',S.notes[l.id]?`\nЗаметка: ${S.notes[l.id]}`:''].filter(Boolean).join('\n');
+      copy(txt,'Полная информация скопирована');
     }
-}
-
-function bindEvents() {
-    document.getElementById('loginBtn').addEventListener('click', handleManualLogin);
-    document.getElementById('passwordInput').addEventListener('keydown', e => {
-        if (e.key === 'Enter') handleManualLogin();
-    });
-    document.getElementById('refreshBtn').addEventListener('click', () => {
-        if (isLoading) return;
-        loadProtectedData(localStorage.getItem(STORAGE_KEYS.token), true);
-    });
-    document.getElementById('themeIcon').addEventListener('click', toggleTheme);
-    document.getElementById('shareBtn').addEventListener('click', shareApp);
-    document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-
-    const searchInput = document.getElementById('searchInput');
-    const clearBtn = document.getElementById('clearSearchBtn');
-    searchInput.addEventListener('input', e => {
-        clearBtn.style.display = e.target.value.length > 0 ? 'flex' : 'none';
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => renderCards(e.target.value.trim()), 150);
-    });
-    clearBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        clearBtn.style.display = 'none';
-        renderCards();
-    });
-
-    document.getElementById('tabsContainer').addEventListener('click', e => {
-        const btn = e.target.closest('button[data-tab]');
-        if (!btn) return;
-        currentTab = btn.dataset.tab;
-        renderTabs();
-        renderCards(searchInput.value.trim());
-    });
-
-    document.getElementById('contentArea').addEventListener('click', e => {
-        const retryBtn = e.target.closest('#retryLoadBtn');
-        if (retryBtn) {
-            loadProtectedData(localStorage.getItem(STORAGE_KEYS.token), true);
-            return;
-        }
-        const favBtn = e.target.closest('.fav-btn');
-        if (favBtn) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleFavorite(favBtn.dataset.id, favBtn);
-            return;
-        }
-        const tag = e.target.closest('.tag');
-        if (tag) {
-            e.preventDefault();
-            e.stopPropagation();
-            searchInput.value = tag.dataset.tag;
-            clearBtn.style.display = 'flex';
-            renderCards(tag.dataset.tag);
-            return;
-        }
-        const card = e.target.closest('.card-link');
-        if (!card) return;
-
-        if (card.classList.contains('no-url')) {
-            showToast('ℹ️ Для этой карточки ссылка не указана');
-            return;
-        }
-        if (card.tagName !== 'A') {
-            trackClick(card.dataset.title);
-            shareTargetLink(card.dataset.url, card.dataset.title, 'Обратите внимание:');
-        } else {
-            trackClick(card.dataset.title);
-        }
-    });
-
-    document.addEventListener('keydown', e => {
-        const active = document.activeElement;
-        if (e.key === '/' && active !== searchInput && active.tagName !== 'INPUT') {
-            e.preventDefault();
-            searchInput.focus();
-        } else if (e.key === 'Escape' && active === searchInput) {
-            searchInput.value = '';
-            clearBtn.style.display = 'none';
-            searchInput.blur();
-            renderCards();
-        }
-    });
-}
-
-async function handleLogout() {
-    if (!confirm('Выйти из системы?')) return;
-    const token = localStorage.getItem(STORAGE_KEYS.token);
-    clearLocalAuth();
-    showLoginScreen('Вы вышли из системы');
-    if (token) {
-        requestServer('logout', { token }).catch(() => {});
+    return;
+  }
+  if(el=g('[data-fav]')){
+    e.stopPropagation();const id=el.dataset.fav;
+    S.fav.has(id)?S.fav.delete(id):S.fav.add(id);
+    LS.set('wb_favorites',[...S.fav]);
+    toast(S.fav.has(id)?'★ Добавлено в избранное':'Удалено из избранного');
+    const sheetOpen=document.getElementById('sheet').classList.contains('on');
+    render();if(sheetOpen&&document.querySelector('[data-copyfull]'))openDetail(id);return;
+  }
+  if(el=g('[data-tag]')){
+    e.stopPropagation();
+    const qInput=document.getElementById('q');
+    S.q=el.dataset.tag;qInput.value=S.q;
+    document.getElementById('clearQ').style.display='grid';
+    render();return;
+  }
+  if(el=g('[data-detail]')){e.stopPropagation();openDetail(el.dataset.detail);return}
+  if(el=g('[data-track]')){trackClick(el.dataset.track);return}
+  if(el=g('[data-open]')){
+    const l=LINKS.find(x=>x.id===el.dataset.open);if(!l)return;
+    const url=safeUrl(l.url);
+    if(!url){openDetail(l.id);return}
+    trackClick(l.title);
+    if(Array.isArray(l.tags)&&l.tags.includes('Ссылка'))shareLink(url,l.title);
+    else window.open(url,'_blank','noopener,noreferrer');
+    return;
+  }
+  if(g('[data-close]')||e.target.id==='scrim'){closeSheet();return}
+  if(el=g('[data-view]')){S.view=el.dataset.view;LS.set('sof_view',S.view);render();return}
+  if(el=g('[data-edituser]')){openUserForm(el.dataset.edituser);return}
+  if(el=g('[data-act]')){
+    const a=el.dataset.act;
+    if(a==='toggleSide'){S.sideCollapsed=!S.sideCollapsed;LS.set('sof_side_col',S.sideCollapsed);applySidebarState()}
+    else if(a==='install')handleInstallClick();
+    else if(a==='theme')toggleTheme();
+    else if(a==='refresh'){el.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:600});syncData(true)}
+    else if(a==='users')openUsersSheet();
+    else if(a==='share')shareLink(location.origin+location.pathname,'Навигатор Софрино КБТ');
+    else if(a==='logout'){
+      try{await api('logout')}catch{}
+      clearSession();LINKS=[];TABS_LIST=[];showAuth();toast('Вы вышли из системы');
     }
+    return;
+  }
+});
+
+document.getElementById('clearQ').addEventListener('click',()=>{
+  S.q='';document.getElementById('q').value='';document.getElementById('clearQ').style.display='none';render();
+});
+
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='userForm'){
+    e.preventDefault();
+    const fd=Object.fromEntries(new FormData(e.target));
+    const res=await api('saveUser',fd);
+    if(res.ok){toast('Сотрудник сохранён');openUsersSheet()}else toast(res.error||'Ошибка');
+  }
+});
+
+document.addEventListener('change',e=>{if(e.target.id==='sort'){S.sort=e.target.value;render()}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){
+    S.q=e.target.value;
+    document.getElementById('clearQ').style.display=S.q?'grid':'none';
+    clearTimeout(window._qt);window._qt=setTimeout(render,120);
+  }
+  if(e.target.dataset.note){S.notes[e.target.dataset.note]=e.target.value;LS.set('sof_notes',S.notes)}
+});
+document.addEventListener('keydown',e=>{
+  const q=document.getElementById('q');
+  if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')){
+    e.preventDefault();q?.focus();q?.select();
+  }
+  if(e.key==='Escape'){
+    if(document.getElementById('sheet').classList.contains('on'))closeSheet();
+    else if(document.activeElement===q){S.q='';q.value='';document.getElementById('clearQ').style.display='none';q.blur();render()}
+  }
+});
+
+/* Свайп вниз для закрытия шторки на мобильных */
+(()=>{const sh=document.getElementById('sheet');let y0=null,dy=0;
+ sh.addEventListener('touchstart',e=>{if(window.innerWidth<900&&sh.scrollTop<=0){y0=e.touches[0].clientY;dy=0;sh.style.transition='none'}},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);sh.style.transform=`translateY(${dy}px)`},{passive:true});
+ sh.addEventListener('touchend',()=>{if(y0==null)return;sh.style.transition='';sh.style.transform='';if(dy>110)closeSheet();y0=null});
+})();
+
+/* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
+hydrate(document);
+applySidebarState();
+applyTheme(localStorage.getItem('sof_theme')||'dark');
+if(isStandalone())document.getElementById('installBtn').style.display='none';
+
+if(S.token){
+  hideAuth();
+  const cached=LS.get('sof_cache_v2',null);
+  if(cached&&cached.links)applyPayload(cached);
+  updateUserUI();
+  render();
+  syncData(false);
+}else{
+  showAuth();
 }
-
-function clearLocalAuth() {
-    localStorage.removeItem(STORAGE_KEYS.token);
-    localStorage.removeItem(STORAGE_KEYS.user);
-    localStorage.removeItem(STORAGE_KEYS.cache);
-    localStorage.removeItem(STORAGE_KEYS.tabsCache);
-}
-
-function showLoginScreen(msg = '') {
-    const mainEl = document.getElementById('mainContainer');
-    const loginEl = document.getElementById('loginScreen');
-    if (mainEl) mainEl.style.display = 'none';
-    if (loginEl) loginEl.style.display = 'flex';
-    const err = document.getElementById('errorMsg');
-    if (err) {
-        if (msg) { err.textContent = msg; err.style.display = 'block'; }
-        else { err.style.display = 'none'; }
-    }
-}
-
-function showAppScreen() {
-    const loginEl = document.getElementById('loginScreen');
-    const mainEl = document.getElementById('mainContainer');
-    if (loginEl) loginEl.style.display = 'none';
-    if (mainEl) mainEl.style.display = 'flex';
-}
-
-function updateUserBadge(name) {
-    const badge = document.getElementById('userBadge');
-    if (name && name !== 'Сотрудник') {
-        badge.textContent = '👤 ' + name;
-        badge.style.display = 'inline-block';
-    } else {
-        badge.style.display = 'none';
-    }
-}
-
-function setLoadingState(loading) {
-    isLoading = loading;
-    const btn = document.getElementById('refreshBtn');
-    if (!btn) return;
-    btn.disabled = loading;
-    btn.classList.toggle('spinning', loading);
-}
-
-async function requestServer(action, payload = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    try {
-        const resp = await fetch(GAS_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, ...payload }),
-            signal: controller.signal,
-            cache: 'no-store',
-            redirect: 'follow'
-        });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const rawText = await resp.text();
-        return JSON.parse(rawText);
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-async function handleManualLogin() {
-    const pwdInput = document.getElementById('passwordInput');
-    const pwd = pwdInput.value.trim();
-    if (!pwd) return;
-
-    const btn = document.getElementById('loginBtn');
-    const err = document.getElementById('errorMsg');
-    btn.disabled = true;
-    btn.textContent = 'Проверка...';
-    err.style.display = 'none';
-
-    try {
-        const data = await requestServer('auth', { token: pwd });
-        if (data && data.ok) {
-            localStorage.setItem(STORAGE_KEYS.token, data.sessionToken || pwd);
-            localStorage.setItem(STORAGE_KEYS.user, data.user || 'Сотрудник');
-            updateUserBadge(data.user);
-            pwdInput.value = '';
-            showAppScreen();
-            applyData(data, false);
-            showToast(`👋 Добро пожаловать, ${data.user || 'коллега'}!`);
-        } else {
-            err.textContent = (data && data.error) ? data.error : 'Неверный пароль';
-            err.style.display = 'block';
-        }
-    } catch (e) {
-        console.error('Login error:', e);
-        err.textContent = 'Ошибка соединения с сервером';
-        err.style.display = 'block';
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Войти в систему';
-    }
-}
-
-async function loadProtectedData(token, isManual = false) {
-    if (!token) {
-        showLoginScreen('Войдите в систему');
-        return;
-    }
-
-    const cached = safeGetJSON(STORAGE_KEYS.cache, []);
-    if (cached.length > 0 && !isManual) {
-        linksData = cached;
-        ensureValidCurrentTab();
-        renderTabs();
-        renderCards(document.getElementById('searchInput').value.trim());
-    } else {
-        showSkeletons();
-    }
-
-    setLoadingState(true);
-    try {
-        const data = await requestServer('getData', { token });
-        if (!data || !data.ok) {
-            clearLocalAuth();
-            showLoginScreen((data && data.error) || 'Сессия истекла');
-            return;
-        }
-        if (data.sessionToken) localStorage.setItem(STORAGE_KEYS.token, data.sessionToken);
-        if (data.user) {
-            localStorage.setItem(STORAGE_KEYS.user, data.user);
-            updateUserBadge(data.user);
-        }
-        applyData(data, isManual);
-    } catch (e) {
-        console.error('Data load error:', e);
-        if (cached.length > 0) {
-            linksData = cached;
-            ensureValidCurrentTab();
-            renderTabs();
-            renderCards(document.getElementById('searchInput').value.trim());
-            if (isManual) showToast('⚠️ Нет сети: показан кэш');
-        } else {
-            renderErrorState();
-        }
-    } finally {
-        setLoadingState(false);
-    }
-}
-
-function applyData(data, isManual) {
-    if (Array.isArray(data.links)) {
-        linksData = data.links;
-        safeSetJSON(STORAGE_KEYS.cache, linksData);
-    }
-    if (Array.isArray(data.tabs) && data.tabs.length > 0) {
-        serverTabs = data.tabs;
-        safeSetJSON(STORAGE_KEYS.tabsCache, serverTabs);
-    }
-    favorites = favorites.filter(favId => linksData.some(l => l.id === favId));
-    safeSetJSON(STORAGE_KEYS.favorites, favorites);
-
-    ensureValidCurrentTab();
-    renderTabs();
-    renderCards(document.getElementById('searchInput').value.trim());
-    if (isManual) showToast('✅ Данные обновлены');
-}
-
-function getOrderedContentTabs() {
-    const baseOrder = serverTabs.length > 0 ? [...serverTabs] : [...FALLBACK_TABS];
-    const discovered = [];
-
-    linksData.forEach(item => {
-        if (item.tab && !baseOrder.includes(item.tab) && !discovered.includes(item.tab)) {
-            discovered.push(item.tab);
-        }
-    });
-
-    return [...baseOrder, ...discovered];
-}
-
-function getVisibleTabs() {
-    const contentTabs = getOrderedContentTabs().filter(tabId => {
-        const count = linksData.filter(l => l.tab === tabId).length;
-        return count > 0;
-    });
-
-    const visible = [];
-    if (favorites.length > 0 || currentTab === 'Избранное') {
-        visible.push('Избранное');
-    }
-    visible.push(...contentTabs);
-
-    if (visible.length === 0) {
-        visible.push('Главная');
-    }
-    return visible;
-}
-
-function ensureValidCurrentTab() {
-    const visible = getVisibleTabs();
-    if (!visible.includes(currentTab)) {
-        currentTab = visible.includes('Главная') ? 'Главная' : visible[0];
-    }
-}
-
-function getTabLabel(tabId) {
-    const icon = TAB_ICONS[tabId] || '📁';
-    return `${icon} ${tabId}`;
-}
-
-function showSkeletons() {
-    const container = document.getElementById('contentArea');
-    const skeleton = '<div class="skeleton-card"><div class="skeleton-shimmer"></div><div class="skeleton-line title"></div><div class="skeleton-line desc1"></div><div class="skeleton-line desc2"></div><div class="skeleton-line footer"></div></div>';
-    container.innerHTML = skeleton.repeat(6);
-}
-
-function renderErrorState() {
-    const container = document.getElementById('contentArea');
-    container.innerHTML = `
-        <div class="empty-state">
-            <span class="empty-state-icon">⚠️</span>
-            <h3>Ошибка загрузки базы</h3>
-            <p>Не удалось связаться с сервером. Проверьте подключение к интернету.</p>
-            <button type="button" id="retryLoadBtn" class="primary-btn retry-btn">Повторить попытку</button>
-        </div>
-    `;
-}
-
-function renderTabs() {
-    const container = document.getElementById('tabsContainer');
-    container.textContent = '';
-
-    const visibleTabs = getVisibleTabs();
-    visibleTabs.forEach(tabId => {
-        const count = tabId === 'Избранное'
-            ? favorites.length
-            : linksData.filter(l => l.tab === tabId).length;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tab-button' + (tabId === currentTab ? ' active' : '');
-        btn.dataset.tab = tabId;
-
-        btn.appendChild(document.createTextNode(getTabLabel(tabId) + ' '));
-        const span = document.createElement('span');
-        span.className = 'tab-count';
-        span.textContent = count;
-        btn.appendChild(span);
-        container.appendChild(btn);
-    });
-}
-
-function isSafeUrl(url) {
-    if (!url || typeof url !== 'string') return false;
-    return /^(https?:\/\/|mailto:|tel:|tg:\/\/)/i.test(url.trim());
-}
-
-function renderCards(filterQuery = '') {
-    const container = document.getElementById('contentArea');
-    container.textContent = '';
-
-    const isSearch = filterQuery.length > 0;
-    const qLower = filterQuery.toLowerCase();
-
-    const filtered = linksData.filter(link => {
-        if (isSearch) {
-            return String(link.title || '').toLowerCase().includes(qLower)
-                || String(link.desc || '').toLowerCase().includes(qLower)
-                || String(link.tab || '').toLowerCase().includes(qLower)
-                || (Array.isArray(link.tags) && link.tags.some(t => String(t).toLowerCase().includes(qLower)));
-        }
-        if (currentTab === 'Избранное') return favorites.includes(link.id);
-        return link.tab === currentTab;
-    });
-
-    filtered.sort((a, b) => (clickStats[b.title] || 0) - (clickStats[a.title] || 0));
-
-    if (filtered.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
-        const icon = isSearch ? '🔍' : (currentTab === 'Избранное' ? '⭐' : '📭');
-        const heading = isSearch ? 'Ничего не найдено' : (currentTab === 'Избранное' ? 'Нет избранного' : 'Вкладка пуста');
-        empty.innerHTML = `<span class="empty-state-icon">${icon}</span><h3>${heading}</h3>`;
-        container.appendChild(empty);
-        return;
-    }
-
-    const frag = document.createDocumentFragment();
-    filtered.forEach(link => {
-        const isFav = favorites.includes(link.id);
-        const hasValidUrl = isSafeUrl(link.url);
-        const isShare = hasValidUrl && Array.isArray(link.tags) && link.tags.includes('Ссылка');
-
-        const wrapper = document.createElement(hasValidUrl && !isShare ? 'a' : 'div');
-        wrapper.className = 'card-link' + (hasValidUrl ? '' : ' no-url');
-        wrapper.dataset.title = link.title || '';
-        wrapper.dataset.url = hasValidUrl ? link.url.trim() : '';
-        if (hasValidUrl && !isShare) {
-            wrapper.href = link.url.trim();
-            wrapper.target = '_blank';
-            wrapper.rel = 'noopener noreferrer';
-        }
-
-        const card = document.createElement('div');
-        card.className = 'card status-' + String(link.status || 'blue').toLowerCase();
-
-        if (isSearch && link.tab) {
-            const tabPill = document.createElement('div');
-            tabPill.className = 'search-tab-pill';
-            tabPill.textContent = getTabLabel(link.tab);
-            card.appendChild(tabPill);
-        }
-
-        const head = document.createElement('div');
-        head.className = 'card-header';
-        const titleGrp = document.createElement('div');
-        titleGrp.className = 'card-title-group';
-
-        if (link.iconUrl && isSafeUrl(link.iconUrl)) {
-            const img = document.createElement('img');
-            img.src = link.iconUrl.trim();
-            img.className = 'glass-icon';
-            img.loading = 'lazy';
-            img.alt = '';
-            img.onerror = () => {
-                const emj = document.createElement('span');
-                emj.className = 'emoji-icon';
-                emj.textContent = link.iconEmoji || '📦';
-                img.replaceWith(emj);
-            };
-            titleGrp.appendChild(img);
-        } else {
-            const emj = document.createElement('span');
-            emj.className = 'emoji-icon';
-            emj.textContent = link.iconEmoji || '📦';
-            titleGrp.appendChild(emj);
-        }
-
-        const h3 = document.createElement('h3');
-        h3.appendChild(highlight(link.title, filterQuery));
-        titleGrp.appendChild(h3);
-        head.appendChild(titleGrp);
-
-        const actions = document.createElement('div');
-        actions.className = 'card-header-actions';
-
-        if ((clickStats[link.title] || 0) >= 5) {
-            const badge = document.createElement('span');
-            badge.className = 'top-badge';
-            badge.textContent = '🔥 Топ';
-            actions.appendChild(badge);
-        }
-
-        const favBtn = document.createElement('button');
-        favBtn.type = 'button';
-        favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
-        favBtn.dataset.id = link.id;
-        favBtn.textContent = isFav ? '★' : '☆';
-        favBtn.setAttribute('aria-label', isFav ? 'Убрать из избранного' : 'Добавить в избранное');
-        actions.appendChild(favBtn);
-
-        head.appendChild(actions);
-        card.appendChild(head);
-
-        const p = document.createElement('p');
-        p.appendChild(highlight(link.desc, filterQuery));
-        card.appendChild(p);
-
-        if (Array.isArray(link.tags) && link.tags.length > 0) {
-            const tagsDiv = document.createElement('div');
-            tagsDiv.className = 'tag-container';
-            link.tags.forEach(t => {
-                const span = document.createElement('span');
-                span.className = 'tag';
-                span.dataset.tag = t;
-                span.appendChild(highlight(t, filterQuery));
-                tagsDiv.appendChild(span);
-            });
-            card.appendChild(tagsDiv);
-        }
-
-        const foot = document.createElement('div');
-        foot.className = 'card-footer';
-        const stDiv = document.createElement('div');
-        stDiv.className = 'status';
-        const dot = document.createElement('div');
-        dot.className = 'dot';
-        stDiv.append(dot, document.createTextNode(link.statusText || 'Инфо'));
-
-        const actDiv = document.createElement('div');
-        actDiv.className = 'card-footer-action' + (hasValidUrl ? '' : ' muted');
-        actDiv.textContent = !hasValidUrl ? 'Нет ссылки' : (isShare ? 'Поделиться ↗' : 'Открыть ↗');
-        foot.append(stDiv, actDiv);
-        card.appendChild(foot);
-
-        wrapper.appendChild(card);
-        frag.appendChild(wrapper);
-    });
-    container.appendChild(frag);
-}
-
-function highlight(text, query) {
-    const frag = document.createDocumentFragment();
-    const safeText = String(text || '');
-    if (!query) {
-        frag.appendChild(document.createTextNode(safeText));
-        return frag;
-    }
-    const regex = new RegExp(`(${query.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
-    let last = 0, match;
-    while ((match = regex.exec(safeText)) !== null) {
-        if (match.index > last) frag.appendChild(document.createTextNode(safeText.substring(last, match.index)));
-        const m = document.createElement('mark');
-        m.className = 'highlight';
-        m.textContent = match[0];
-        frag.appendChild(m);
-        last = regex.lastIndex;
-    }
-    if (last < safeText.length) frag.appendChild(document.createTextNode(safeText.substring(last)));
-    return frag;
-}
-
-function toggleFavorite(id, btnEl) {
-    const idx = favorites.indexOf(id);
-    if (idx > -1) {
-        favorites.splice(idx, 1);
-        showToast('Удалено из избранного');
-    } else {
-        favorites.push(id);
-        showToast('⭐ Добавлено в избранное');
-    }
-    safeSetJSON(STORAGE_KEYS.favorites, favorites);
-
-    if (currentTab === 'Избранное') {
-        ensureValidCurrentTab();
-        renderTabs();
-        renderCards(document.getElementById('searchInput').value.trim());
-    } else {
-        renderTabs();
-        if (btnEl) {
-            const isNowFav = favorites.includes(id);
-            btnEl.classList.toggle('active', isNowFav);
-            btnEl.textContent = isNowFav ? '★' : '☆';
-            btnEl.setAttribute('aria-label', isNowFav ? 'Убрать из избранного' : 'Добавить в избранное');
-        }
-    }
-}
-
-function trackClick(title) {
-    if (!title) return;
-    clickStats[title] = (clickStats[title] || 0) + 1;
-    safeSetJSON(STORAGE_KEYS.clickStats, clickStats);
-}
-
-function safeGetJSON(key, fb) {
-    try {
-        const r = localStorage.getItem(key);
-        return r ? JSON.parse(r) : fb;
-    } catch (e) {
-        return fb;
-    }
-}
-function safeSetJSON(key, v) {
-    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
-}
-
-function initTheme() {
-    const t = localStorage.getItem(STORAGE_KEYS.theme)
-        || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    document.documentElement.setAttribute('data-theme', t);
-    document.getElementById('themeIcon').textContent = t === 'light' ? '🌙' : '☀️';
-}
-
-function toggleTheme() {
-    const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem(STORAGE_KEYS.theme, t);
-    document.getElementById('themeIcon').textContent = t === 'light' ? '🌙' : '☀️';
-}
-
-function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-async function shareApp() {
-    const u = window.location.origin + window.location.pathname;
-    if (navigator.share) {
-        navigator.share({ title: 'Навигатор Софрино', url: u }).catch(() => {});
-    } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(u).then(() => showToast('Ссылка скопирована')).catch(() => {});
-    }
-}
-
-async function shareTargetLink(url, title, text) {
-    if (!url) return;
-    if (navigator.share) {
-        navigator.share({ title, text: text + ' ' + url, url }).catch(() => {});
-    } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована')).catch(() => {});
-    }
-}
-</script>
-
-<script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
-        });
-    }
 </script>
 </body>
 </html>
