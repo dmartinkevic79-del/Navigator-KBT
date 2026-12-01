@@ -1,13 +1,13 @@
 {
-  "name": "Навигатор Софрино КБТ",
+  "name": "Софрино КБТ — Навигатор RWB",
   "short_name": "Софрино КБТ",
-  "start_url": "./index.html",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b0f19",
-  "theme_color": "#0b0f19",
+  "background_color": "#0a0a10",
+  "theme_color": "#0a0a10",
   "icons": [
     {
-      "src": "./icon.png",
+      "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
