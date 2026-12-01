@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';">
 <title>Софрино КБТ — Навигатор RWB</title>
 <meta name="theme-color" content="#0a0a10">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -417,10 +418,12 @@ function getDeviceId(){
   return id;
 }
 
-// Бесшовный подхват старого токена из прошлой версии Софрино
+// Бесшовный подхват старых ключей (токен, избранное, клики) в уникальное пространство sof_*
 const savedSess=LS.get('sof_session_v2',null);
 const legacyToken=localStorage.getItem('sof_auth_token')||'';
 const legacyUser=localStorage.getItem('sof_auth_user')||'';
+if(!localStorage.getItem('sof_favorites')&&localStorage.getItem('wb_favorites'))LS.set('sof_favorites',LS.get('wb_favorites',[]));
+if(!localStorage.getItem('sof_click_stats')&&localStorage.getItem('wb_click_stats'))LS.set('sof_click_stats',LS.get('wb_click_stats',{}));
 
 let LINKS=[];
 let TABS_LIST=[];
@@ -436,8 +439,8 @@ const S={
   q:'',
   view:LS.get('sof_view','grid'),
   sort:'popular',
-  fav:new Set(LS.get('wb_favorites',[])),
-  clicks:LS.get('wb_click_stats',{}),
+  fav:new Set(LS.get('sof_favorites',[])),
+  clicks:LS.get('sof_click_stats',{}),
   notes:LS.get('sof_notes',{}),
   sideCollapsed:LS.get('sof_side_col',false)
 };
@@ -458,8 +461,19 @@ function hl(text,q){
 /* ---------- API ---------- */
 async function api(action,payload={}){
   const body=Object.assign({action,token:S.token,deviceId:getDeviceId()},payload);
-  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),cache:'no-store'});
-  const data=await res.json();
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),25000);
+  let data;
+  try{
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctrl.signal,cache:'no-store',redirect:'follow'});
+    if(!res.ok)throw new Error('Сервер ответил ошибкой '+res.status);
+    data=await res.json();
+  }catch(e){
+    if(e.name==='AbortError')throw new Error('Сервер не отвечает. Проверьте интернет.');
+    if(e instanceof SyntaxError)throw new Error('Сервер вернул некорректный ответ. Проверьте публикацию скрипта.');
+    if(e.message&&e.message.startsWith('Сервер'))throw e;
+    throw new Error('Нет связи с сервером');
+  }finally{clearTimeout(timer)}
   if(data.revoked&&action!=='auth'){
     clearSession();
     showAuth(data.error||'Сессия истекла. Войдите заново.');
@@ -486,7 +500,7 @@ function applyPayload(data){
   // Чистим избранное от удалённых карточек
   const validIds=new Set(LINKS.map(l=>l.id));
   S.fav=new Set([...S.fav].filter(id=>validIds.has(id)));
-  LS.set('wb_favorites',[...S.fav]);
+  LS.set('sof_favorites',[...S.fav]);
 
   if(S.section!=='all'&&!TABS_LIST.includes(S.section)){
     S.section=TABS_LIST.includes('Главная')?'Главная':(TABS_LIST[0]||'all');
@@ -507,7 +521,14 @@ async function syncData(force=false){
     render();
     if(force)toast('✓ База обновлена');
   }catch(e){
-    if(LINKS.length)toast('Показан кэш: '+e.message);
+    if(!S.token)return;
+    if(LINKS.length){
+      document.getElementById('pageSub').textContent='Софрино КБТ · офлайн-режим (кэш)';
+      if(force)toast('Показан кэш: '+e.message);
+    }else{
+      document.getElementById('content').innerHTML=`<div class="empty">${ic('refresh')}<h3>Не удалось загрузить базу</h3><p>${esc(e.message)}</p><button class="btn-pri" style="margin-top:16px" data-act="refresh">Повторить</button></div>`;
+      document.getElementById('pageSub').textContent='Нет связи с сервером';
+    }
   }
 }
 
@@ -784,7 +805,7 @@ function openUserForm(rowNum){
 /* ---------- УТИЛИТЫ ---------- */
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 function copy(v,m){navigator.clipboard?.writeText(String(v)).catch(()=>{});toast(m||'Скопировано')}
-function trackClick(title){if(!title)return;S.clicks[title]=(S.clicks[title]||0)+1;LS.set('wb_click_stats',S.clicks)}
+function trackClick(title){if(!title)return;S.clicks[title]=(S.clicks[title]||0)+1;LS.set('sof_click_stats',S.clicks)}
 function shareLink(url,title){
   if(navigator.share)navigator.share({title,text:title+' — '+url,url}).catch(()=>{});
   else copy(url,'Ссылка скопирована');
@@ -814,7 +835,7 @@ document.addEventListener('click',async e=>{
   if(el=g('[data-fav]')){
     e.stopPropagation();const id=el.dataset.fav;
     S.fav.has(id)?S.fav.delete(id):S.fav.add(id);
-    LS.set('wb_favorites',[...S.fav]);
+    LS.set('sof_favorites',[...S.fav]);
     toast(S.fav.has(id)?'★ Добавлено в избранное':'Удалено из избранного');
     const sheetOpen=document.getElementById('sheet').classList.contains('on');
     render();if(sheetOpen&&document.querySelector('[data-copyfull]'))openDetail(id);return;
@@ -863,9 +884,18 @@ document.getElementById('clearQ').addEventListener('click',()=>{
 document.addEventListener('submit',async e=>{
   if(e.target.id==='userForm'){
     e.preventDefault();
-    const fd=Object.fromEntries(new FormData(e.target));
-    const res=await api('saveUser',fd);
-    if(res.ok){toast('Сотрудник сохранён');openUsersSheet()}else toast(res.error||'Ошибка');
+    const btn=e.target.querySelector('[type="submit"]');
+    if(btn&&btn.disabled)return;
+    if(btn)btn.disabled=true;
+    try{
+      const fd=Object.fromEntries(new FormData(e.target));
+      const res=await api('saveUser',fd);
+      if(res.ok){toast('Сотрудник сохранён');openUsersSheet()}else toast(res.error||'Ошибка');
+    }catch(ex){
+      toast(ex.message||'Ошибка связи с сервером');
+    }finally{
+      if(btn)btn.disabled=false;
+    }
   }
 });
 
